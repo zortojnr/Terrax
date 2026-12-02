@@ -20,8 +20,8 @@ import type { Template } from '../types';
 
 interface AIDraftingProps {
   template: Template;
-  formData: Record<string, any>;
-  onDraftGenerated: (content: string, metadata: any) => void;
+  formData: Record<string, string>;
+  onDraftGenerated: (content: string, metadata: Record<string, unknown>) => void;
   onBack: () => void;
   onNext: () => void;
 }
@@ -90,7 +90,7 @@ const AIDrafting: React.FC<AIDraftingProps> = ({
     includeLegalClauses: true,
     customInstructions: ''
   });
-  const [generationMetadata, setGenerationMetadata] = useState<any>(null);
+  const [generationMetadata, setGenerationMetadata] = useState<Record<string, unknown> | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [estimatedReadTime, setEstimatedReadTime] = useState(0);
   const [wordCount, setWordCount] = useState(0);
@@ -265,7 +265,7 @@ Date: ${new Date().toLocaleDateString()}`;
 
 Prepared for: ${clientName}
 Property: ${propertyAddress}
-Prepared by: Homekey Global Investment Ltd
+Prepared by: Terrax Technologies
 Date: ${date}
 
 EXECUTIVE SUMMARY
@@ -292,13 +292,13 @@ INVESTMENT
 Total Marketing Investment: ${formData.cost || '₦500,000'}
 Expected ROI: ${formData.expected_roi || '300%'}
 
-ABOUT HOMEKEY GLOBAL
-With over 10 years of experience in the Nigerian real estate market, we have successfully marketed over 1,000 properties with an average time on market of 45 days.
+ABOUT TERRAX TECHNOLOGIES
+With years of AI-powered real estate automation experience, we have successfully marketed over 1,000 properties across global metro corridors.
 
 We look forward to partnering with you to achieve exceptional results for your property.
 
 Best regards,
-Homekey Global Investment Ltd`;
+Terrax Technologies`;
 
       case 'invoice':
         return `INVOICE
@@ -314,9 +314,9 @@ ${formData.client_phone || ''}
 ${formData.client_email || ''}
 
 FROM:
-Homekey Global Investment Ltd
-Lagos, Nigeria
-info@homekeyglobal.com
+Terrax Technologies
+14 Adeola Odeku Street, Victoria Island, Lagos
+concierge@terrax.ng
 +234 XXX XXX XXXX
 
 DESCRIPTION OF SERVICES
@@ -329,7 +329,7 @@ ${formData.payment_instructions || 'Payment is due within 30 days of invoice dat
 
 BANK DETAILS
 Bank: First Bank of Nigeria
-Account Name: Homekey Global Investment Ltd
+Account Name: Terrax Technologies
 Account Number: XXXXXXXXXX
 Sort Code: XXXXXX
 
@@ -353,11 +353,11 @@ Please review the content above and make any necessary modifications before fina
     setGeneratedContent('');
     setGenerationStage('idle');
     setGenerationMetadata(null);
-    generateContent();
+    void generateContent();
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedContent);
+    void navigator.clipboard.writeText(generatedContent);
   };
 
   const getStageIcon = (stage: string) => {
@@ -625,7 +625,7 @@ Please review the content above and make any necessary modifications before fina
         <div className="flex items-center space-x-4">
           {!generatedContent ? (
             <motion.button
-              onClick={generateContent}
+              onClick={() => void generateContent()}
               disabled={isGenerating}
               className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-blue-600 text-white rounded-xl font-medium hover:from-emerald-700 hover:to-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               whileHover={{ scale: 1.02 }}

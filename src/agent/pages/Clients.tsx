@@ -1,411 +1,243 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Search, 
-  Filter, 
-  Eye, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Calendar,
-  X,
-  Heart,
-  MessageCircle,
-  TrendingUp
-} from 'lucide-react'
+import { Search, Eye, Mail, Phone, MapPin, Calendar, X, MessageCircle } from 'lucide-react'
+import { useCurrency } from '../../contexts/CurrencyContext'
+import toast from 'react-hot-toast'
 
-// Mock client data
-const mockClients = [
+interface AgentClient {
+  id: string
+  name: string
+  email: string
+  phone: string
+  location: string
+  status: 'Hot' | 'Warm' | 'Cold'
+  avatar: string
+  joinDate: string
+  savedProperties: number
+  lastActivity: string
+  interests: string[]
+  budgetNGN: number
+  notes: string
+}
+
+const mockClients: AgentClient[] = [
   {
-    id: 1,
-    name: 'John Smith',
-    email: 'john.smith@email.com',
-    phone: '+234 801 234 5678',
-    location: 'Lagos, Nigeria',
+    id: '1',
+    name: 'Alex Johnson',
+    email: 'alex.johnson@example.com',
+    phone: '+234 809 234 5678',
+    location: 'Ikoyi, Lagos',
     status: 'Hot',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face',
-    joinDate: '2024-01-15',
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
+    joinDate: '2026-11-15',
     savedProperties: 5,
     lastActivity: '2 hours ago',
-    interests: ['Villa', 'Apartment'],
-    budget: '₦300K - ₦500K',
-    notes: 'Looking for a family home in a quiet neighborhood'
+    interests: ['Villa', 'Penthouse'],
+    budgetNGN: 185000000,
+    notes: 'Seeking oceanfront smart villa with private pool.',
   },
   {
-    id: 2,
-    name: 'Sarah Johnson',
-    email: 'sarah.j@email.com',
-    phone: '+234 802 345 6789',
-    location: 'Abuja, FCT',
+    id: '2',
+    name: 'Priya Das',
+    email: 'priya.das@example.com',
+    phone: '+234 802 946 0821',
+    location: 'Lekki Phase 1, Lagos',
     status: 'Warm',
-    avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100&h=100&fit=crop&crop=face',
-    joinDate: '2024-01-20',
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+    joinDate: '2026-11-20',
     savedProperties: 3,
     lastActivity: '1 day ago',
-    interests: ['House', 'Condo'],
-    budget: '₦200K - ₦400K',
-    notes: 'First-time buyer, needs guidance'
+    interests: ['Residence', 'Courtyard Home'],
+    budgetNGN: 120000000,
+    notes: 'Relocating family looking for quiet suburban neighborhood.',
   },
   {
-    id: 3,
+    id: '3',
     name: 'Michael Brown',
-    email: 'mike.brown@email.com',
+    email: 'mike.brown@example.com',
     phone: '+234 803 456 7890',
-    location: 'Port Harcourt, Rivers',
+    location: 'Maitama, Abuja',
     status: 'Cold',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-    joinDate: '2024-01-10',
-    savedProperties: 1,
-    lastActivity: '1 week ago',
-    interests: ['Commercial'],
-    budget: '₦1M+',
-    notes: 'Investor looking for commercial properties'
-  }
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+    joinDate: '2026-11-10',
+    savedProperties: 2,
+    lastActivity: '5 days ago',
+    interests: ['Estate', 'Commercial'],
+    budgetNGN: 260000000,
+    notes: 'Portfolio investor evaluating coastal yield opportunities.',
+  },
 ]
 
 export default function AgentClients() {
+  const { formatPrice } = useCurrency()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
-  const [selectedClient, setSelectedClient] = useState<any>(null)
-  const [clients] = useState(mockClients)
+  const [selectedClient, setSelectedClient] = useState<AgentClient | null>(null)
 
-  const filteredClients = clients.filter(client => {
-    const matchesSearch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         client.email.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesStatus = statusFilter === 'All' || client.status === statusFilter
+  const filteredClients = mockClients.filter((c) => {
+    const q = searchTerm.toLowerCase()
+    const matchesSearch = c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)
+    const matchesStatus = statusFilter === 'All' || c.status === statusFilter
     return matchesSearch && matchesStatus
   })
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Hot': return 'text-red-400 bg-red-500/20 border-red-500/30'
-      case 'Warm': return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/30'
-      case 'Cold': return 'text-blue-400 bg-blue-500/20 border-blue-500/30'
-      default: return 'text-slate-400 bg-slate-500/20 border-slate-500/30'
-    }
-  }
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'Hot': return '🔥'
-      case 'Warm': return '⚡'
-      case 'Cold': return '❄️'
-      default: return '📊'
-    }
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Clients</h1>
-          <p className="text-slate-400">Manage your client relationships</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+            Client Relationships
+          </h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Monitor active leads, budgets, and property shortlists.
+          </p>
         </div>
-        <div className="text-sm text-slate-400">
-          Total: {clients.length} clients
+        <div className="text-xs font-semibold text-[var(--text-muted)]">
+          Showing {filteredClients.length} of {mockClients.length} clients
         </div>
-      </motion.div>
+      </div>
 
       {/* Controls */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="flex flex-col sm:flex-row gap-4 items-center justify-between"
-      >
-        <div className="flex items-center gap-4 flex-1">
-          <div className="relative flex-1 max-w-md">
-            <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search clients..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 bg-black/40 border border-emerald-500/20 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500/50 transition-colors duration-300"
-            />
-          </div>
+      <div className="surface-card p-4 flex flex-col sm:flex-row gap-3">
+        <div className="flex-1 relative">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Search clients..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full h-10 pl-10 pr-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
+          />
         </div>
-        
-        <div className="flex items-center gap-2">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-3 bg-black/40 border border-emerald-500/20 rounded-xl text-white focus:outline-none focus:border-emerald-500/50 transition-colors duration-300"
-          >
-            <option value="All">All Status</option>
-            <option value="Hot">Hot</option>
-            <option value="Warm">Warm</option>
-            <option value="Cold">Cold</option>
-          </select>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="p-3 bg-black/40 border border-emerald-500/20 rounded-xl text-emerald-300 hover:bg-emerald-500/10 transition-colors duration-300"
-          >
-            <Filter size={20} />
-          </motion.button>
-        </div>
-      </motion.div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-10 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
+        >
+          <option value="All">All Temperatures</option>
+          <option value="Hot">Hot</option>
+          <option value="Warm">Warm</option>
+          <option value="Cold">Cold</option>
+        </select>
+      </div>
 
-      {/* Clients Grid */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        {filteredClients.map((client, index) => (
-          <motion.div
-            key={client.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            whileHover={{ scale: 1.02, y: -5 }}
-            className="group relative overflow-hidden rounded-2xl bg-black/40 backdrop-blur-xl border border-emerald-500/20 hover:border-emerald-500/40 transition-all duration-300 shadow-lg hover:shadow-emerald-500/20 p-6"
-          >
-            {/* Status Indicator */}
-            <div className="absolute top-4 right-4">
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: index * 0.1 + 0.3 }}
-                className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(client.status)} flex items-center gap-1`}
-              >
-                <span>{getStatusIcon(client.status)}</span>
-                {client.status}
-              </motion.div>
-            </div>
-
-            {/* Avatar and Basic Info */}
-            <div className="flex items-center gap-4 mb-4">
-              <div className="relative">
+      {/* Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filteredClients.map((client) => (
+          <div key={client.id} className="surface-card p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={client.avatar}
                   alt={client.name}
-                  className="w-16 h-16 rounded-full object-cover border-2 border-emerald-500/30"
+                  className="w-12 h-12 rounded-full object-cover border border-[var(--border)] shrink-0"
                 />
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-400 rounded-full border-2 border-slate-900" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-white group-hover:text-emerald-300 transition-colors duration-300">
-                  {client.name}
-                </h3>
-                <div className="flex items-center gap-1 text-slate-400 text-sm">
-                  <MapPin size={12} />
-                  {client.location}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-[var(--text)] truncate">{client.name}</h3>
+                  <p className="text-xs text-[var(--text-muted)] flex items-center gap-1 truncate">
+                    <MapPin size={12} /> {client.location}
+                  </p>
                 </div>
               </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">
+                {client.status}
+              </span>
             </div>
 
-            {/* Contact Info */}
-            <div className="space-y-2 mb-4">
-              <div className="flex items-center gap-2 text-slate-400 text-sm">
-                <Mail size={14} />
-                {client.email}
-              </div>
-              <div className="flex items-center gap-2 text-slate-400 text-sm">
-                <Phone size={14} />
-                {client.phone}
-              </div>
+            <div className="space-y-1 text-xs text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 truncate"><Mail size={13} /> {client.email}</div>
+              <div className="flex items-center gap-2"><Phone size={13} /> {client.phone}</div>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div className="text-center p-3 rounded-lg bg-emerald-500/10">
-                <div className="text-lg font-bold text-emerald-400">{client.savedProperties}</div>
-                <div className="text-xs text-slate-400">Saved Properties</div>
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="p-2.5 rounded-xl bg-[var(--surface-muted)]">
+                <div className="text-base font-extrabold text-[var(--text)]">{client.savedProperties}</div>
+                <div className="text-[11px] text-[var(--text-muted)]">Saved</div>
               </div>
-              <div className="text-center p-3 rounded-lg bg-blue-500/10">
-                <div className="text-lg font-bold text-blue-400">{client.interests.length}</div>
-                <div className="text-xs text-slate-400">Interests</div>
+              <div className="p-2.5 rounded-xl bg-[var(--surface-muted)]">
+                <div className="text-base font-extrabold text-[var(--ai-accent)] tabular-nums">
+                  {formatPrice(client.budgetNGN, { compact: true })}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">Target Budget</div>
               </div>
             </div>
 
-            {/* Last Activity */}
-            <div className="flex items-center justify-between text-sm text-slate-400 mb-4">
-              <span>Last activity:</span>
-              <span>{client.lastActivity}</span>
-            </div>
-
-            {/* Actions */}
             <div className="flex items-center gap-2">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
+                type="button"
                 onClick={() => setSelectedClient(client)}
-                className="flex-1 flex items-center justify-center gap-2 py-2 bg-emerald-500/20 text-emerald-300 rounded-lg hover:bg-emerald-500/30 transition-colors duration-300"
+                className="btn-outline flex-1 text-xs py-2 min-h-[38px]"
               >
-                <Eye size={16} />
-                View Profile
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                className="p-2 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors duration-300"
+                <Eye size={14} /> Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => toast.success(`Message thread opened with ${client.name}`)}
+                className="btn-primary px-3 py-2 min-h-[38px]"
+                aria-label={`Message ${client.name}`}
               >
-                <MessageCircle size={16} />
-              </motion.button>
+                <MessageCircle size={15} />
+              </button>
             </div>
-          </motion.div>
+          </div>
         ))}
-      </motion.div>
+      </div>
 
-      {/* Client Profile Modal */}
-      <AnimatePresence>
-        {selectedClient && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setSelectedClient(null)}
+      {/* Modal */}
+      {selectedClient && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+          onClick={() => setSelectedClient(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl dropdown-card p-6 space-y-4"
           >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 rounded-2xl border border-emerald-500/20 shadow-2xl"
-            >
-              {/* Modal Header */}
-              <div className="p-6 border-b border-emerald-500/20">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={selectedClient.avatar}
-                      alt={selectedClient.name}
-                      className="w-16 h-16 rounded-full object-cover border-2 border-emerald-500/30"
-                    />
-                    <div>
-                      <h2 className="text-2xl font-bold text-white">{selectedClient.name}</h2>
-                      <div className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(selectedClient.status)} mt-2`}>
-                        <span>{getStatusIcon(selectedClient.status)}</span>
-                        {selectedClient.status} Lead
-                      </div>
-                    </div>
-                  </div>
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setSelectedClient(null)}
-                    className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors duration-300"
-                  >
-                    <X size={20} />
-                  </motion.button>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <img src={selectedClient.avatar} alt={selectedClient.name} className="w-12 h-12 rounded-full object-cover" />
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--text)]">{selectedClient.name}</h2>
+                  <span className="text-xs text-[var(--accent)] font-semibold">{selectedClient.status} Lead</span>
                 </div>
               </div>
+              <button type="button" onClick={() => setSelectedClient(null)} className="p-1.5 cursor-pointer" aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
 
-              {/* Modal Content */}
-              <div className="p-6 space-y-6">
-                {/* Contact Information */}
-                <div>
-                  <h3 className="text-lg font-semibold text-white mb-4">Contact Information</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-black/40">
-                      <Mail size={18} className="text-emerald-400" />
-                      <div>
-                        <div className="text-sm text-slate-400">Email</div>
-                        <div className="text-white">{selectedClient.email}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-black/40">
-                      <Phone size={18} className="text-blue-400" />
-                      <div>
-                        <div className="text-sm text-slate-400">Phone</div>
-                        <div className="text-white">{selectedClient.phone}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-black/40">
-                      <MapPin size={18} className="text-purple-400" />
-                      <div>
-                        <div className="text-sm text-slate-400">Location</div>
-                        <div className="text-white">{selectedClient.location}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-black/40">
-                      <Calendar size={18} className="text-gold-400" />
-                      <div>
-                        <div className="text-sm text-slate-400">Join Date</div>
-                        <div className="text-white">{selectedClient.joinDate}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div className="space-y-2 text-xs text-[var(--text-secondary)] p-4 rounded-xl bg-[var(--surface-muted)]">
+              <div className="flex items-center gap-2"><Mail size={13} /> {selectedClient.email}</div>
+              <div className="flex items-center gap-2"><Phone size={13} /> {selectedClient.phone}</div>
+              <div className="flex items-center gap-2"><Calendar size={13} /> Joined {selectedClient.joinDate}</div>
+              <div>Budget: <strong className="text-[var(--text)]">{formatPrice(selectedClient.budgetNGN)}</strong></div>
+              <div>Notes: {selectedClient.notes}</div>
+            </div>
 
-                {/* Client Stats */}
-                <div>
-                  <h3 className="text-lg font-semibold text-white mb-4">Client Activity</h3>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="text-center p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                      <Heart size={24} className="mx-auto text-emerald-400 mb-2" />
-                      <div className="text-2xl font-bold text-emerald-400">{selectedClient.savedProperties}</div>
-                      <div className="text-sm text-slate-400">Saved Properties</div>
-                    </div>
-                    <div className="text-center p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                      <TrendingUp size={24} className="mx-auto text-blue-400 mb-2" />
-                      <div className="text-2xl font-bold text-blue-400">{selectedClient.interests.length}</div>
-                      <div className="text-sm text-slate-400">Interests</div>
-                    </div>
-                    <div className="text-center p-4 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                      <MessageCircle size={24} className="mx-auto text-purple-400 mb-2" />
-                      <div className="text-2xl font-bold text-purple-400">12</div>
-                      <div className="text-sm text-slate-400">Messages</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Preferences */}
-                <div>
-                  <h3 className="text-lg font-semibold text-white mb-4">Preferences</h3>
-                  <div className="space-y-3">
-                    <div className="p-3 rounded-lg bg-black/40">
-                      <div className="text-sm text-slate-400 mb-1">Budget Range</div>
-                      <div className="text-white font-medium">{selectedClient.budget}</div>
-                    </div>
-                    <div className="p-3 rounded-lg bg-black/40">
-                      <div className="text-sm text-slate-400 mb-2">Property Interests</div>
-                      <div className="flex gap-2">
-                        {selectedClient.interests.map((interest: string, index: number) => (
-                          <span key={index} className="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-sm">
-                            {interest}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-lg bg-black/40">
-                      <div className="text-sm text-slate-400 mb-1">Notes</div>
-                      <div className="text-white">{selectedClient.notes}</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-4 pt-4">
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-xl font-medium transition-all duration-300"
-                  >
-                    Schedule Meeting
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex-1 py-3 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-xl font-medium transition-colors duration-300"
-                  >
-                    Send Message
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  toast.success(`Meeting invite sent to ${selectedClient.name}`)
+                  setSelectedClient(null)
+                }}
+                className="btn-primary flex-1 text-xs py-2.5"
+              >
+                Schedule Meeting
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toast.success(`Email draft opened for ${selectedClient.email}`)
+                  setSelectedClient(null)
+                }}
+                className="btn-outline flex-1 text-xs py-2.5"
+              >
+                Send Message
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

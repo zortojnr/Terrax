@@ -3,261 +3,245 @@ import type { FormEvent, ChangeEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Eye, EyeOff, Mail, Lock, ArrowRight, ChevronLeft } from 'lucide-react'
+import { TerraxLogo } from '../../components/ui/TerraxLogo'
 import { PRODUCT_NAME, COMPANY_NAME } from '../../shared/config'
-import { useAuth } from '../../contexts/AuthContext'
+import { useAuth, getRoleDashboardPath } from '../../contexts/AuthContext'
+
+function getSafeRedirect(pathname: unknown): string | null {
+  if (typeof pathname !== 'string') return null
+  if (!pathname.startsWith('/') || pathname.startsWith('//')) return null
+  return pathname
+}
 
 export default function Login() {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    rememberMe: false
+    rememberMe: false,
   })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  
+
   const { login, isLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  
-  // Get the intended destination from location state
-  const from = location.state?.from?.pathname || null
+
+  const from = getSafeRedirect((location.state as { from?: { pathname?: unknown } } | null)?.from?.pathname)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-
     try {
-      await login(formData.email, formData.password)
-      
-      // If there was an intended destination, go there; otherwise go home
-      if (from) {
-        navigate(from, { replace: true })
-      } else {
-        navigate('/', { replace: true })
-      }
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Login failed')
+      const signedInUser = await login(formData.email, formData.password)
+      void navigate(from || getRoleDashboardPath(signedInUser.role), { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
     }
+  }
+
+  const fillDemo = (role: 'admin' | 'agent' | 'client') => {
+    setFormData({
+      email: `${role}@demo.com`,
+      password: `${role}123`,
+      rememberMe: true,
+    })
+    setError('')
   }
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : value,
     }))
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-4 relative">
-      {/* Top-left Back Button */}
-      {(() => {
-        const hasHistory = window.history.length > 1
-        const fromState = !!from
-        const canGoBack = hasHistory || fromState
-        return canGoBack ? (
-          <button
-            type="button"
-            aria-label="Go back"
-            onClick={() => navigate(-1)}
-            className="fixed left-3 top-3 sm:left-5 sm:top-5 z-50 inline-flex items-center justify-center h-12 w-12 sm:h-11 sm:w-11 rounded-full bg-black/40 text-white shadow-md backdrop-blur-md border border-white/20 hover:bg-black/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60"
-          >
-            <ChevronLeft size={20} />
-          </button>
-        ) : null
-      })()}
-      
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="relative w-full max-w-md"
+    <div className="min-h-screen bg-[var(--bg)] grid grid-cols-1 lg:grid-cols-12 relative">
+      <Link
+        to="/"
+        aria-label="Back to home"
+        className="fixed left-4 top-4 z-40 inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] shadow-xs transition-colors"
       >
-        {/* Main Card */}
-        <div className="relative bg-white border border-[#e5e7eb] rounded-3xl p-8 shadow-lg">
-          
-          <div className="relative z-10">
-            {/* Header */}
-            <div className="text-center mb-8">
-              <motion.div
-                initial={{ scale: 0.98, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.15, duration: 0.4 }}
-                className="mb-2"
-              >
-                <h1 className="text-3xl font-bold text-[#0b0f14]">
-                  Welcome Back
-                </h1>
-                <p className="text-[#64748b] mt-2">Sign in to {PRODUCT_NAME}</p>
-              </motion.div>
+        <ChevronLeft size={16} />
+        <span>Home</span>
+      </Link>
+
+      {/* Architectural Left Visual Panel (Desktop) */}
+      <div className="hidden lg:flex lg:col-span-6 relative bg-[#181715] text-white overflow-hidden">
+        <img
+          src="/images/properties/lekki-smart-duplex.jpg"
+          alt="Contemporary duplex in Lekki Phase 1, Lagos"
+          className="absolute inset-0 w-full h-full object-cover opacity-65"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/25" />
+        <div className="relative z-10 p-12 flex flex-col justify-between w-full">
+          <div className="pt-10 flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-white text-[#181715] flex items-center justify-center">
+              <TerraxLogo size={18} />
+            </span>
+            <span className="font-display text-2xl font-extrabold uppercase tracking-tight">
+              {PRODUCT_NAME}
+            </span>
+          </div>
+          <div className="space-y-4 max-w-md">
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
+              Lagos & Abuja Property Workspaces
+            </div>
+            <h2 className="font-display text-5xl font-extrabold uppercase leading-[0.95]">
+              One Platform For Buyers, Advisors & Directors
+            </h2>
+            <p className="text-sm text-white/75 leading-relaxed">
+              Manage verified Nigerian property portfolios, switch live across NGN, USD, and GBP, and coordinate client inspections and agreements effortlessly.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Form Panel */}
+      <div className="lg:col-span-6 flex items-center justify-center p-4 sm:p-8">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="w-full max-w-md pt-12 lg:pt-0"
+        >
+          <div className="surface-card p-6 sm:p-8 space-y-6">
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold uppercase tracking-wider">
+                <TerraxLogo size={14} /> {PRODUCT_NAME}
+              </div>
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+                Welcome Back
+              </h1>
+              <p className="text-sm text-[var(--text-muted)]">
+                Sign in to access your Client, Agent, or Admin workspace.
+              </p>
             </div>
 
-            {/* Demo Credentials */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.5 }}
-              className="mb-6 p-4 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl"
-            >
-              <p className="text-xs text-[#0b0f14] font-medium mb-2">Demo Credentials:</p>
-              <div className="text-xs text-[#334155] space-y-1">
-                <p>Admin: admin@demo.com</p>
-                <p>Agent: agent@demo.com</p>
-                <p>Client: client@demo.com</p>
-                <p className="text-[#64748b]">Password: any</p>
+            {/* Demo Quick-Fill Box (Preserved for Demo) */}
+            <div className="p-4 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[var(--text)]">Demo Quick Access</span>
+                <span className="text-[var(--text-muted)]">Click a role to auto-fill</span>
               </div>
-            </motion.div>
+              <div className="grid grid-cols-3 gap-2">
+                {(['client', 'agent', 'admin'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => fillDemo(r)}
+                    className="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold capitalize text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {/* Error Message */}
             {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-[#fee2e2] border border-[#fecaca] rounded-xl"
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-medium"
               >
-                <p className="text-[#b91c1c] text-sm">{error}</p>
-              </motion.div>
+                {error}
+              </div>
             )}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Email Field */}
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4, duration: 0.5 }}
-              >
-                <label className="block text-sm font-medium text-[#334155] mb-2">
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#64748b]" size={20} />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={17} />
                   <input
+                    id="login-email"
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full pl-12 pr-4 py-3 bg-white border border-[#e5e7eb] rounded-xl text-[#0b0f14] placeholder-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] focus:ring-offset-2 transition-all duration-200"
-                    placeholder="Enter your email"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
+                    placeholder="agent@demo.com"
                     required
-                    autoComplete="off"
+                    autoComplete="email"
                   />
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Password Field */}
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5, duration: 0.5 }}
-              >
-                <label className="block text-sm font-medium text-[#334155] mb-2">
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#64748b]" size={20} />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={17} />
                   <input
+                    id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    className="w-full pl-12 pr-12 py-3 bg-white border border-[#e5e7eb] rounded-xl text-[#0b0f14] placeholder-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] focus:ring-offset-2 transition-all duration-200"
+                    className="w-full h-11 pl-10 pr-11 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
                     placeholder="Enter your password"
                     required
-                    autoComplete="off"
+                    autoComplete="current-password"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#64748b] hover:text-[#475569] transition-colors"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
                   >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Remember Me & Forgot Password */}
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6, duration: 0.5 }}
-                className="flex items-center justify-between"
-              >
-                <label className="flex items-center">
+              <div className="flex items-center justify-between text-xs">
+                <label className="inline-flex items-center gap-2 text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     name="rememberMe"
                     checked={formData.rememberMe}
                     onChange={handleInputChange}
-                    className="w-4 h-4 text-[#0ea5a3] bg-white border-[#e5e7eb] rounded focus:ring-[var(--ring-color)] focus:ring-2"
+                    className="w-4 h-4 rounded accent-[var(--accent)]"
                   />
-                  <span className="ml-2 text-sm text-[#475569]">Remember me</span>
+                  <span>Remember me</span>
                 </label>
-                <Link
-                  to="/forgot-password"
-                  className="text-sm text-[#0ea5a3] hover:text-[#0a8e85] transition-colors"
-                >
+                <Link to="/forgot-password" className="font-semibold text-[var(--accent)] hover:underline">
                   Forgot password?
                 </Link>
-              </motion.div>
+              </div>
 
-              {/* Submit Button */}
-              <motion.button
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7, duration: 0.5 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+              <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-[#0ea5a3] text-white font-semibold py-3 px-6 rounded-xl hover:bg-[#0a8e85] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full btn-primary text-sm py-3"
               >
                 {isLoading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Signing in...</span>
                 ) : (
                   <>
-                    Sign In
-                    <ArrowRight size={20} />
+                    <span>Sign In</span>
+                    <ArrowRight size={16} />
                   </>
                 )}
-              </motion.button>
+              </button>
             </form>
 
-            {/* Register Link */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.8, duration: 0.5 }}
-              className="text-center mt-6"
-            >
-              <p className="text-[#64748b]">
-                Don't have an account?{' '}
-                <Link
-                  to="/register"
-                  className="text-[#0ea5a3] hover:text-[#0a8e85] font-medium transition-colors"
-                >
-                  Sign up
-                </Link>
-              </p>
-            </motion.div>
+            <p className="text-center text-xs text-[var(--text-muted)]">
+              New to {PRODUCT_NAME}?{' '}
+              <Link to="/register" className="font-semibold text-[var(--accent)] hover:underline">
+                Create an account
+              </Link>
+            </p>
 
-            {/* Brand Footer */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.9, duration: 0.5 }}
-              className="text-center mt-8 pt-6 border-t border-[#e5e7eb]"
-            >
-              <p className="text-xs text-[#64748b]">
-                {PRODUCT_NAME} – A Product of {COMPANY_NAME}
-              </p>
-              <p className="text-xs text-[#94a3b8] mt-1">
-                Powered by ColAI
-              </p>
-            </motion.div>
+            <div className="pt-4 border-t border-[var(--border)] text-center text-[11px] text-[var(--text-muted)]">
+              {COMPANY_NAME} · Lagos & Abuja
+            </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   )
 }

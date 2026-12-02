@@ -1,43 +1,122 @@
 export type Role = 'admin' | 'agent' | 'client'
 
-// Branding & Ownership
-export const PRODUCT_NAME = 'Real Estate Pro'
-export const COMPANY_NAME = 'Homekey Global Investment Ltd'
-export const TAGLINE = 'Building smarter property solutions'
-export const POWERED_BY = 'ColAI'
+export type CurrencyCode = 'NGN' | 'USD' | 'GBP'
 
-// Company Details
-export const COMPANY_ADDRESS = '45 Smart Estate Avenue, Yola, Adamawa State, Nigeria'
-export const COMPANY_PHONES = ['+234 906 640 9957', '+234 703 854 1337', '+234 810 033 3629']
-export const COMPANY_EMAILS = ['info@realestatepro.ai', 'thecolai92@gmail.com']
+export interface CurrencyMeta {
+  code: CurrencyCode
+  symbol: string
+  locale: string
+  label: string
+  /** Multiplier relative to base NGN value */
+  rateFromNGN: number
+}
 
-// Currency & Localization
-export const CURRENCY_SYMBOL = '₦'
-export const LOCALE = 'en-NG'
-export const CURRENCY_CODE = 'NGN'
-export function formatCurrency(value: number) {
-  return new Intl.NumberFormat(LOCALE, {
+export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
+  NGN: {
+    code: 'NGN',
+    symbol: '₦',
+    locale: 'en-NG',
+    label: 'NGN (₦)',
+    rateFromNGN: 1,
+  },
+  USD: {
+    code: 'USD',
+    symbol: '$',
+    locale: 'en-US',
+    label: 'USD ($)',
+    rateFromNGN: 1 / 1600,
+  },
+  GBP: {
+    code: 'GBP',
+    symbol: '£',
+    locale: 'en-GB',
+    label: 'GBP (£)',
+    rateFromNGN: 1 / 2020,
+  },
+}
+
+// Branding & Product Identity
+export const PRODUCT_NAME = 'Terrax'
+export const AI_ASSISTANT_NAME = 'Terrax AI'
+export const COMPANY_NAME = 'Terrax Nigeria'
+export const TAGLINE = 'Curated Nigerian Real Estate Intelligence'
+
+// Nigerian Corporate & Advisory Contact Details
+export const COMPANY_ADDRESS = '14 Adeola Odeku Street, Victoria Island, Lagos'
+export const COMPANY_PHONES = ['+234 800 837 7290', '+234 902 450 8800']
+export const COMPANY_EMAILS = ['concierge@terrax.ng', 'advisory@terrax.ng']
+export const COVERAGE_HUBS = [
+  'Ikoyi & Banana Island',
+  'Lekki Phase 1',
+  'Victoria Island',
+  'Maitama & Asokoro',
+  'Guzape, Abuja',
+]
+
+// Localization Defaults (Primary NGN with USD & GBP equivalents)
+export const DEFAULT_CURRENCY: CurrencyCode = 'NGN'
+export const CURRENCY_SYMBOL = CURRENCIES[DEFAULT_CURRENCY].symbol
+export const LOCALE = CURRENCIES[DEFAULT_CURRENCY].locale
+export const CURRENCY_CODE = CURRENCIES[DEFAULT_CURRENCY].code
+
+export function convertFromNGN(amountNGN: number, currency: CurrencyCode = DEFAULT_CURRENCY): number {
+  const meta = CURRENCIES[currency] || CURRENCIES.USD
+  return amountNGN * meta.rateFromNGN
+}
+
+export function formatCurrency(
+  valueInNGN: number,
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+  options?: { compact?: boolean; maximumFractionDigits?: number }
+): string {
+  const meta = CURRENCIES[currency] || CURRENCIES.USD
+  const converted = convertFromNGN(valueInNGN, currency)
+  const { compact = false, maximumFractionDigits = 0 } = options || {}
+
+  if (compact) {
+    return new Intl.NumberFormat(meta.locale, {
+      style: 'currency',
+      currency: meta.code,
+      notation: 'compact',
+      compactDisplay: 'short',
+      maximumFractionDigits: maximumFractionDigits || 1,
+    }).format(converted)
+  }
+
+  return new Intl.NumberFormat(meta.locale, {
     style: 'currency',
-    currency: CURRENCY_CODE,
-    minimumFractionDigits: 2,
-  }).format(value)
+    currency: meta.code,
+    maximumFractionDigits,
+  }).format(converted)
+}
+
+export function formatCurrencyRaw(
+  rawAmount: number,
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+  maximumFractionDigits = 0
+): string {
+  const meta = CURRENCIES[currency] || CURRENCIES.USD
+  return new Intl.NumberFormat(meta.locale, {
+    style: 'currency',
+    currency: meta.code,
+    maximumFractionDigits,
+  }).format(rawAmount)
 }
 
 // Meta & SEO
-export const META_TITLE = `${PRODUCT_NAME} – Smart Real Estate Automation | ${COMPANY_NAME}`
-export const META_DESCRIPTION = `${PRODUCT_NAME}, a product of ${COMPANY_NAME}, simplifies property management and marketing with AI — helping agents and clients make smarter decisions.`
+export const META_TITLE = `${PRODUCT_NAME} – ${TAGLINE}`
+export const META_DESCRIPTION = `${PRODUCT_NAME} connects buyers, diaspora investors, and agencies across Lagos and Abuja with verified property discovery, smart documentation, and live market analytics.`
 
-// Helpers
 export const CURRENT_YEAR = new Date().getFullYear()
 
 export function getAssignedRoute(role: Role): string {
   switch (role) {
     case 'admin':
-      return '/app'
+      return '/admin/dashboard'
     case 'agent':
       return '/agent/dashboard'
     case 'client':
     default:
-      return '/'
+      return '/client/dashboard'
   }
 }

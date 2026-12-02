@@ -54,7 +54,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, documentCont
 
   useEffect(() => {
     if (isOpen && documentContent) {
-      generateSuggestions();
+      void generateSuggestions();
     }
   }, [isOpen, documentContent]);
 
@@ -204,7 +204,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, documentCont
             })}
 
             <button
-              onClick={generateSuggestions}
+              onClick={() => void generateSuggestions()}
               className="w-full px-4 py-3 border-2 border-dashed border-gray-300 text-gray-600 rounded-xl hover:border-emerald-300 hover:text-emerald-600 transition-colors flex items-center justify-center space-x-2"
             >
               <RefreshCw className="w-4 h-4" />
@@ -403,7 +403,7 @@ const DocumentViewer: React.FC = () => {
       const imgWidth = pageWidth;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-      let position = 0;
+      const position = 0;
       if (imgHeight <= pageHeight) {
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
       } else {
@@ -446,7 +446,7 @@ const DocumentViewer: React.FC = () => {
     }
   };
 
-  const handleESignatureComplete = (signatures: any[]) => {
+  const handleESignatureComplete = (signatures: unknown[]) => {
     // In real app, this would save signatures to the document
     console.log('Signatures completed:', signatures);
     setShowESignature(false);
@@ -466,7 +466,7 @@ const DocumentViewer: React.FC = () => {
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Document not found</h3>
           <p className="text-gray-600 mb-6">The document you're looking for doesn't exist.</p>
           <button
-            onClick={() => navigate('/agent/documents')}
+            onClick={() => void navigate('/agent/documents')}
             className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors"
           >
             Back to Documents
@@ -493,7 +493,7 @@ const DocumentViewer: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <motion.button
-              onClick={() => navigate('/agent/documents')}
+              onClick={() => void navigate('/agent/documents')}
               className="p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 rounded-xl transition-colors"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -528,7 +528,7 @@ const DocumentViewer: React.FC = () => {
           <div className="flex items-center space-x-2">
             {hasUnsavedChanges && (
               <motion.button
-                onClick={handleSave}
+                onClick={() => void handleSave()}
                 disabled={isSaving}
                 className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors flex items-center space-x-2 disabled:opacity-50"
                 whileHover={{ scale: 1.02 }}
@@ -590,7 +590,7 @@ const DocumentViewer: React.FC = () => {
             <div className="w-px h-6 bg-gray-300" />
 
             <button
-              onClick={exportToPDF}
+              onClick={() => void exportToPDF()}
               className="p-2 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors"
               title="Download PDF"
             >
@@ -840,12 +840,12 @@ const DocumentViewer: React.FC = () => {
                   <div className="flex space-x-2">
                     <input
                       type="text"
-                      value={`https://app.realestateprp.com/shared/doc/${document?.id || 'abc123'}`}
+                      value={`https://app.terrax.ai/shared/doc/${document?.id || 'abc123'}`}
                       readOnly
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
                     />
                     <button
-                      onClick={handleCopyLink}
+                      onClick={() => void handleCopyLink()}
                       className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                     >
                       Copy
@@ -855,7 +855,7 @@ const DocumentViewer: React.FC = () => {
                     <label className="text-xs text-gray-700">Link expiry</label>
                     <select
                       value={shareExpiresIn}
-                      onChange={(e) => setShareExpiresIn(e.target.value as any)}
+                      onChange={(e) => setShareExpiresIn(e.target.value as '7d' | '30d' | 'never')}
                       className="text-xs px-2 py-1 border border-gray-300 rounded"
                     >
                       <option value="7d">7 days</option>
@@ -878,7 +878,7 @@ const DocumentViewer: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-700">Export</span>
                     <button
-                      onClick={exportToPDF}
+                      onClick={() => void exportToPDF()}
                       className="px-3 py-1 text-xs border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
                     >
                       Download PDF

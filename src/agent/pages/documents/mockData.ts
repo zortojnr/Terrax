@@ -89,7 +89,7 @@ export const mockDocuments: Document[] = [
       shareLinks: [
         {
           id: 'share-001',
-          url: 'https://app.homekey.com/share/doc-2-abc123',
+          url: 'https://app.terrax.ai/share/doc-2-abc123',
           expiresAt: '2024-01-21T15:00:00Z',
           accessCount: 2,
           createdAt: '2024-01-14T15:00:00Z'

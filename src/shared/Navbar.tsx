@@ -1,45 +1,52 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
-import { PRODUCT_NAME, TAGLINE } from './config'
+import { Menu, X, LogOut, LayoutDashboard, User } from 'lucide-react'
+import { TerraxLogo } from '../components/ui/TerraxLogo'
+import { PRODUCT_NAME, getAssignedRoute } from './config'
 import { useAuth } from '../contexts/AuthContext'
+import CurrencySwitcher from '../components/ui/CurrencySwitcher'
+import ThemeToggle from '../components/ui/ThemeToggle'
+
+const publicNavLinks = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/chat', label: 'AI Studio' },
+  { to: '/support', label: 'FAQ' },
+]
 
 export default function Navbar() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const firstLinkRef = useRef<HTMLAnchorElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
+  const navigate = useNavigate()
 
-  // Close mobile menu on route change
   useEffect(() => {
-    if (open) setOpen(false)
+    setOpen(false)
   }, [location.pathname])
 
-  // Prevent body scroll when menu is open
   useEffect(() => {
     const body = document.body
     if (open) {
       body.style.overflow = 'hidden'
-      // Focus first menu item for accessibility
       setTimeout(() => firstLinkRef.current?.focus(), 50)
     } else {
       body.style.overflow = ''
-      // Return focus to menu button
-      setTimeout(() => menuButtonRef.current?.focus(), 0)
     }
     return () => {
       body.style.overflow = ''
     }
   }, [open])
 
-  // Close menu on Escape and trap focus within panel
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        menuButtonRef.current?.focus()
+      }
       if (e.key === 'Tab' && panelRef.current) {
         const focusables = panelRef.current.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -60,81 +67,117 @@ export default function Navbar() {
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
-  // Close menu when resizing above mobile or on orientation changes
   useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth >= 768 && open) setOpen(false)
-    }
-    const onOrientation = () => {
-      // If orientation changes, ensure layout recalculates without menu open
-      if (open) setOpen(false)
+      if (window.innerWidth >= 1024 && open) setOpen(false)
     }
     window.addEventListener('resize', onResize)
-    window.addEventListener('orientationchange', onOrientation)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('orientationchange', onOrientation)
-    }
+    return () => window.removeEventListener('resize', onResize)
   }, [open])
 
-  const LinkItem = ({ to, children, isPrimary = false, refProp }: { to: string; children: React.ReactNode; isPrimary?: boolean; refProp?: React.Ref<HTMLAnchorElement> }) => (
-    <NavLink
-      to={to}
-      ref={refProp as any}
-      onClick={() => setOpen(false)}
-      className={({ isActive }) =>
-        `block rounded-xl px-4 py-3 min-h-[48px] ${
-          isPrimary ? 'font-semibold' : 'font-medium'
-        } ${isActive ? 'text-accent' : 'text-white hover:text-accent'} transition-colors`
-      }
-    >
-      {children}
-    </NavLink>
-  )
+  const dashboardRoute = user ? getAssignedRoute(user.role) : '/login'
+
+  const handleLogout = () => {
+    setOpen(false)
+    logout()
+    void navigate('/', { replace: true })
+  }
 
   return (
-    <nav aria-label="Primary" className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-black/30 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-        {/* Brand */}
-        <NavLink to="/" className="text-sm font-semibold">
-          {PRODUCT_NAME}
-          <span className="ml-2 hidden sm:inline text-white/50">— {TAGLINE}</span>
-        </NavLink>
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--nav-bg)] backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {/* Brand Wordmark */}
+        <Link to="/" className="inline-flex items-center gap-2 shrink-0 group">
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#181715] dark:bg-white text-white dark:text-[#181715] shadow-xs group-hover:scale-105 transition-transform">
+            <TerraxLogo size={17} />
+          </span>
+          <span className="font-display text-2xl font-extrabold tracking-tight uppercase text-[var(--accent)]">
+            {PRODUCT_NAME}
+          </span>
+        </Link>
 
-        {/* Desktop navigation */}
-        <div className="hidden md:flex items-center gap-6 text-sm">
-          <NavLink to="/properties" className={({ isActive }) => (isActive ? 'text-white' : 'text-white/70 hover:text-white')}>Properties</NavLink>
-          <NavLink to="/about" className={({ isActive }) => (isActive ? 'text-white' : 'text-white/70 hover:text-white')}>About</NavLink>
-          <NavLink to="/support" className={({ isActive }) => (isActive ? 'text-white' : 'text-white/70 hover:text-white')}>Support</NavLink>
-          <NavLink to="/contact" className={({ isActive }) => (isActive ? 'text-white' : 'text-white/70 hover:text-white')}>Contact</NavLink>
+        {/* Center Navigation (Desktop) */}
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-6 text-sm font-medium">
+          {publicNavLinks.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `transition-colors py-1 ${
+                  isActive
+                    ? 'text-[var(--text)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Right Controls (Desktop) */}
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <CurrencySwitcher />
+          <ThemeToggle />
+
           {isAuthenticated && user ? (
-            user.role === 'client' ? (
-              <NavLink to="/client/dashboard" className={({ isActive }) => (isActive ? 'text-accent' : 'text-white/70 hover:text-white')}>My Dashboard</NavLink>
-            ) : user.role === 'agent' ? (
-              <NavLink to="/agent/dashboard" className={({ isActive }) => (isActive ? 'text-accent' : 'text-white/70 hover:text-white')}>My Properties</NavLink>
-            ) : user.role === 'admin' ? (
-              <NavLink to="/admin/dashboard" className={({ isActive }) => (isActive ? 'text-accent' : 'text-white/70 hover:text-white')}>Admin Dashboard</NavLink>
-            ) : null
+            <div className="flex items-center gap-2 pl-1">
+              <Link to={dashboardRoute} className="btn-dark text-xs px-4 py-2 min-h-[40px]">
+                <LayoutDashboard size={15} />
+                <span>Dashboard</span>
+              </Link>
+              <Link
+                to={user.role === 'client' ? '/client/profile' : `/${user.role}/profile`}
+                aria-label="Profile"
+                className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--overlay-hover)] transition-colors"
+              >
+                <User size={16} />
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Log out"
+                title="Log out"
+                className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
           ) : (
-            <NavLink to="/login" className={({ isActive }) => (isActive ? 'text-accent' : 'text-white/70 hover:text-white')}>Login</NavLink>
+            <div className="flex items-center gap-2 pl-1">
+              <Link
+                to="/register"
+                className="px-3.5 py-2 text-sm font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors"
+              >
+                Sign Up
+              </Link>
+              <Link to="/login" className="btn-dark text-sm px-5 py-2 min-h-[40px]">
+                Log In
+              </Link>
+            </div>
           )}
         </div>
 
-        {/* Mobile hamburger */}
-        <button
-          ref={menuButtonRef}
-          type="button"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          aria-controls="mobile-menu"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="md:hidden inline-flex items-center justify-center h-12 w-12 rounded-xl text-white hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-        >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        {/* Mobile Right Bar */}
+        <div className="flex lg:hidden items-center gap-2">
+          <CurrencySwitcher compact />
+          <ThemeToggle />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-controls="mobile-menu"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:text-[var(--accent)] focus:outline-none cursor-pointer"
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile overlay menu */}
+      {/* Mobile Overlay Menu */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -142,9 +185,8 @@ export default function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="md:hidden fixed inset-0 z-50 bg-black/70"
-            aria-hidden={!open}
+            transition={{ duration: 0.18 }}
+            className="lg:hidden fixed inset-0 top-16 z-50 bg-black/50 backdrop-blur-xs"
             onClick={(e) => {
               if (e.target === e.currentTarget) setOpen(false)
             }}
@@ -153,36 +195,83 @@ export default function Navbar() {
               id="mobile-menu"
               role="dialog"
               aria-modal="true"
+              aria-label="Mobile navigation"
               ref={panelRef}
-              initial={{ y: -16, opacity: 0 }}
+              initial={{ y: -12, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -16, opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              className="absolute top-14 left-0 right-0 mx-auto max-w-6xl px-4"
+              exit={{ y: -12, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="mx-4 mt-3 rounded-2xl dropdown-card p-4 shadow-2xl"
             >
-              <div className="rounded-2xl border border-white/10 bg-[#0b0f14]/95 p-2 shadow-lg">
-                <div className="grid grid-cols-1 gap-1">
-                  <LinkItem to="/properties" refProp={firstLinkRef} isPrimary>Properties</LinkItem>
-                  <LinkItem to="/about">About</LinkItem>
-                  <LinkItem to="/support">Support</LinkItem>
-                  <LinkItem to="/contact">Contact</LinkItem>
-                  {isAuthenticated && user ? (
-                    user.role === 'client' ? (
-                      <LinkItem to="/client/dashboard">My Dashboard</LinkItem>
-                    ) : user.role === 'agent' ? (
-                      <LinkItem to="/agent/dashboard">My Properties</LinkItem>
-                    ) : user.role === 'admin' ? (
-                      <LinkItem to="/admin/dashboard">Admin Dashboard</LinkItem>
-                    ) : null
-                  ) : (
-                    <LinkItem to="/login">Login</LinkItem>
-                  )}
-                </div>
+              <div className="grid grid-cols-1 gap-1">
+                {publicNavLinks.map((item, idx) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    ref={idx === 0 ? firstLinkRef : undefined}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                          : 'text-[var(--text)] hover:bg-[var(--overlay-hover)]'
+                      }`
+                    }
+                  >
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
               </div>
+
+              <div className="my-3 border-t border-[var(--border)]" />
+
+              <div className="flex items-center justify-between px-1 mb-3">
+                <span className="text-xs font-medium text-[var(--text-muted)]">Currency</span>
+                <CurrencySwitcher />
+              </div>
+
+              {isAuthenticated && user ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to={dashboardRoute}
+                    onClick={() => setOpen(false)}
+                    className="btn-dark text-sm py-2.5"
+                  >
+                    <LayoutDashboard size={15} />
+                    Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn-danger text-sm py-2.5 cursor-pointer"
+                  >
+                    <LogOut size={15} />
+                    Log Out
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/register"
+                    onClick={() => setOpen(false)}
+                    className="btn-outline text-sm py-2.5"
+                  >
+                    Sign Up
+                  </Link>
+                  <Link
+                    to="/login"
+                    onClick={() => setOpen(false)}
+                    className="btn-dark text-sm py-2.5"
+                  >
+                    Log In
+                  </Link>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </nav>
+    </header>
   )
 }

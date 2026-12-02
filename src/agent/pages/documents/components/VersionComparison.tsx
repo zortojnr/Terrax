@@ -335,9 +335,9 @@ Additional Terms:
             <div className="flex h-[60vh]">
               <div className="flex-1 overflow-y-auto border-r border-gray-200">
                 <div className="font-mono text-sm">
-                  {diffLines.map((line, index) => (
+                  {diffLines.map((line) => (
                     <div
-                      key={index}
+                      key={`left-${line.type}-${line.lineNumber1 ?? 'x'}-${line.lineNumber2 ?? 'y'}`}
                       className={`flex ${
                         line.type === 'removed'
                           ? 'bg-red-50'
@@ -362,9 +362,9 @@ Additional Terms:
               </div>
               <div className="flex-1 overflow-y-auto">
                 <div className="font-mono text-sm">
-                  {diffLines.map((line, index) => (
+                  {diffLines.map((line) => (
                     <div
-                      key={index}
+                      key={`right-${line.type}-${line.lineNumber1 ?? 'x'}-${line.lineNumber2 ?? 'y'}`}
                       className={`flex ${
                         line.type === 'added'
                           ? 'bg-green-50'
@@ -391,9 +391,9 @@ Additional Terms:
           ) : (
             <div className="h-[60vh] overflow-y-auto">
               <div className="font-mono text-sm">
-                {diffLines.map((line, index) => (
+                {diffLines.map((line) => (
                   <div
-                    key={index}
+                    key={`unified-${line.type}-${line.lineNumber1 ?? 'x'}-${line.lineNumber2 ?? 'y'}`}
                     className={`flex ${
                       line.type === 'added'
                         ? 'bg-green-50'

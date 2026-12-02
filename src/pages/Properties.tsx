@@ -1,11 +1,20 @@
 import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  Plus, Search, Edit, Trash2, Home, DollarSign, Eye, 
-  ChevronLeft, ChevronRight, Building, AlertCircle
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Home,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  Building,
+  AlertCircle,
+  Wallet,
 } from 'lucide-react'
-import { formatCurrency } from '../shared/config'
-import { toast } from 'react-hot-toast'
+import { useCurrency } from '../contexts/CurrencyContext'
+import toast from 'react-hot-toast'
 
 type PropertyStatus = 'Listed' | 'Draft' | 'Sold' | 'Under Contract' | 'Off Market'
 type PropertyType = 'House' | 'Condo' | 'Apartment' | 'Townhouse' | 'Commercial' | 'Land'
@@ -23,57 +32,57 @@ type Property = {
   description?: string
   agent?: string
   dateAdded: string
-  images?: string[]
 }
 
 const mockProperties: Property[] = [
-  { 
-    id: '1', 
-    name: 'Skyline Penthouse', 
-    type: 'Condo', 
-    location: 'Downtown', 
-    price: 1250000, 
+  {
+    id: '1',
+    name: 'Banana Island Waterfront Villa',
+    type: 'House',
+    location: 'Ikoyi, Lagos',
+    price: 245000000,
     status: 'Listed',
-    bedrooms: 3,
-    bathrooms: 2,
-    sqft: 2500,
-    description: 'Luxury penthouse with stunning city views',
-    agent: 'John Smith',
-    dateAdded: '2024-01-15'
+    bedrooms: 5,
+    bathrooms: 5,
+    sqft: 5200,
+    description: 'Cantilevered concrete villa with infinity lagoon pool and brise-soleil screens.',
+    agent: 'Elena Vance',
+    dateAdded: '2026-11-18',
   },
-  { 
-    id: '2', 
-    name: 'Emerald Villa', 
-    type: 'House', 
-    location: 'Seaside', 
-    price: 890000, 
+  {
+    id: '2',
+    name: 'Eko Kuramo Sky Penthouse',
+    type: 'Condo',
+    location: 'Victoria Island, Lagos',
+    price: 215000000,
+    status: 'Under Contract',
+    bedrooms: 4,
+    bathrooms: 4,
+    sqft: 4100,
+    description: 'Sculpted concrete and low-E glass residence with biophilic sky terraces.',
+    agent: 'Amara Okafor',
+    dateAdded: '2026-11-25',
+  },
+  {
+    id: '3',
+    name: 'Admiralty Modern Smart Duplex',
+    type: 'Apartment',
+    location: 'Lekki Phase 1, Lagos',
+    price: 165000000,
     status: 'Draft',
     bedrooms: 4,
-    bathrooms: 3,
-    sqft: 3200,
-    description: 'Beautiful villa with ocean views',
-    agent: 'Sarah Johnson',
-    dateAdded: '2024-01-10'
+    bathrooms: 4,
+    sqft: 3850,
+    description: 'Minimalist two-story detached duplex with elevated granite podium.',
+    agent: 'Marcus Sterling',
+    dateAdded: '2026-11-27',
   },
-  { 
-    id: '3', 
-    name: 'Modern Loft', 
-    type: 'Apartment', 
-    location: 'Arts District', 
-    price: 650000, 
-    status: 'Under Contract',
-    bedrooms: 2,
-    bathrooms: 2,
-    sqft: 1800,
-    description: 'Contemporary loft in trendy neighborhood',
-    agent: 'Mike Davis',
-    dateAdded: '2024-01-08'
-  }
 ]
 
 const ITEMS_PER_PAGE = 10
 
 export default function Properties() {
+  const { formatPrice, currencyMeta } = useCurrency()
   const [properties, setProperties] = useState<Property[]>(mockProperties)
   const [showModal, setShowModal] = useState(false)
   const [editingProperty, setEditingProperty] = useState<Property | null>(null)
@@ -94,33 +103,32 @@ export default function Properties() {
     bathrooms: 0,
     sqft: 0,
     description: '',
-    agent: ''
+    agent: '',
   })
 
-  // Filter and search properties
   const filteredProperties = useMemo(() => {
-    return properties.filter(property => {
-      const matchesSearch = property.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           property.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           property.agent?.toLowerCase().includes(searchQuery.toLowerCase())
+    return properties.filter((property) => {
+      const q = searchQuery.toLowerCase()
+      const matchesSearch =
+        property.name.toLowerCase().includes(q) ||
+        property.location.toLowerCase().includes(q) ||
+        property.agent?.toLowerCase().includes(q)
       const matchesStatus = statusFilter === 'All' || property.status === statusFilter
       const matchesType = typeFilter === 'All' || property.type === typeFilter
       return matchesSearch && matchesStatus && matchesType
     })
   }, [properties, searchQuery, statusFilter, typeFilter])
 
-  // Pagination
-  const totalPages = Math.ceil(filteredProperties.length / ITEMS_PER_PAGE)
+  const totalPages = Math.max(1, Math.ceil(filteredProperties.length / ITEMS_PER_PAGE))
   const paginatedProperties = filteredProperties.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
 
-  // Statistics
   const stats = useMemo(() => {
     const total = properties.length
-    const listed = properties.filter(p => p.status === 'Listed').length
-    const sold = properties.filter(p => p.status === 'Sold').length
+    const listed = properties.filter((p) => p.status === 'Listed').length
+    const sold = properties.filter((p) => p.status === 'Sold').length
     const totalValue = properties.reduce((sum, p) => sum + p.price, 0)
     return { total, listed, sold, totalValue }
   }, [properties])
@@ -136,7 +144,7 @@ export default function Properties() {
       bathrooms: 0,
       sqft: 0,
       description: '',
-      agent: ''
+      agent: '',
     })
     setEditingProperty(null)
   }
@@ -157,34 +165,34 @@ export default function Properties() {
       bathrooms: property.bathrooms || 0,
       sqft: property.sqft || 0,
       description: property.description || '',
-      agent: property.agent || ''
+      agent: property.agent || '',
     })
     setEditingProperty(property)
     setShowModal(true)
   }
 
   const handleSave = () => {
-    if (!form.name || !form.location || !form.price) {
-      toast.error('Please fill in all required fields')
+    if (!form.name.trim() || !form.location.trim() || !form.price) {
+      toast.error('Please fill in property name, location, and price.')
       return
     }
 
     if (editingProperty) {
-      // Update existing property
-      setProperties(prev => prev.map(p => 
-        p.id === editingProperty.id 
-          ? { ...form, id: editingProperty.id, dateAdded: editingProperty.dateAdded }
-          : p
-      ))
+      setProperties((prev) =>
+        prev.map((p) =>
+          p.id === editingProperty.id
+            ? { ...form, id: editingProperty.id, dateAdded: editingProperty.dateAdded }
+            : p
+        )
+      )
       toast.success('Property updated successfully')
     } else {
-      // Create new property
       const newProperty: Property = {
         ...form,
         id: Date.now().toString(),
-        dateAdded: new Date().toISOString().split('T')[0]
+        dateAdded: new Date().toISOString().split('T')[0],
       }
-      setProperties(prev => [...prev, newProperty])
+      setProperties((prev) => [newProperty, ...prev])
       toast.success('Property created successfully')
     }
 
@@ -193,121 +201,97 @@ export default function Properties() {
   }
 
   const handleDelete = (id: string) => {
-    setProperties(prev => prev.filter(p => p.id !== id))
+    setProperties((prev) => prev.filter((p) => p.id !== id))
     setConfirmDelete(null)
-    toast.success('Property deleted successfully')
+    toast.success('Property deleted')
   }
 
   const getStatusColor = (status: PropertyStatus) => {
     switch (status) {
-      case 'Listed': return 'bg-emerald-500/20 text-emerald-300'
-      case 'Draft': return 'bg-slate-500/20 text-slate-300'
-      case 'Sold': return 'bg-blue-500/20 text-blue-300'
-      case 'Under Contract': return 'bg-yellow-500/20 text-yellow-300'
-      case 'Off Market': return 'bg-red-500/20 text-red-300'
-      default: return 'bg-slate-500/20 text-slate-300'
+      case 'Listed':
+        return 'bg-[var(--ai-accent-soft)] text-[var(--ai-accent)]'
+      case 'Draft':
+        return 'bg-[var(--surface-muted)] text-[var(--text-muted)]'
+      case 'Sold':
+        return 'bg-blue-500/15 text-blue-600 dark:text-blue-300'
+      case 'Under Contract':
+        return 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+      case 'Off Market':
+        return 'bg-red-500/15 text-red-500'
     }
   }
 
   const adPreview = useMemo(() => {
     const p = selectedProperty
-    if (!p) return 'Select a property to see the AI-generated marketing copy.'
-    return `Experience ${p.type.toLowerCase()} living at ${p.name}, located in ${p.location}. ${p.bedrooms ? `${p.bedrooms} bedrooms, ${p.bathrooms} bathrooms, ` : ''}${p.sqft ? `${p.sqft.toLocaleString()} sq ft. ` : ''}Priced at ${formatCurrency(p.price)}. ${p.description || 'Contact us for more details.'}`
-  }, [selectedProperty])
-
-  const cardVariant = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.3 } }
-  }
+    if (!p) return 'Select any property row to preview AI-generated marketing copy.'
+    return `Discover ${p.type.toLowerCase()} living at ${p.name} in ${p.location}. ${p.bedrooms ? `${p.bedrooms} bd · ${p.bathrooms} ba · ` : ''}${p.sqft ? `${p.sqft.toLocaleString()} sq ft. ` : ''}Listed at ${formatPrice(p.price)}. ${p.description || ''}`
+  }, [selectedProperty, formatPrice])
 
   return (
     <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold text-emerald-200">Property Management</h1>
-          <p className="text-slate-300">Manage property listings, track sales, and generate marketing content.</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+            Property Portfolio
+          </h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Manage listings across all regions in {currencyMeta.label}.
+          </p>
         </div>
-        <button 
-          onClick={openCreate} 
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-        >
-          <Plus size={18} />
-          Add Property
+        <button type="button" onClick={openCreate} className="btn-primary text-xs px-5 self-start sm:self-auto">
+          <Plus size={16} /> Add Property
         </button>
       </div>
 
-      {/* Statistics Cards */}
+      {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-4 sm:p-5 lg:p-6 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center">
-              <Building size={18} />
+        {[
+          { label: 'Total Properties', value: stats.total, icon: <Building size={18} /> },
+          { label: 'Listed', value: stats.listed, icon: <Eye size={18} /> },
+          { label: 'Sold', value: stats.sold, icon: <Home size={18} /> },
+          {
+            label: `Portfolio Value (${currencyMeta.code})`,
+            value: formatPrice(stats.totalValue, { compact: true }),
+            icon: <Wallet size={18} />,
+          },
+        ].map((c) => (
+          <div key={c.label} className="surface-card p-5 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+              {c.icon}
             </div>
-            <div>
-              <div className="text-sm text-slate-300">Total Properties</div>
-              <div className="text-xl font-semibold text-emerald-200">{stats.total}</div>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-4 sm:p-5 lg:p-6 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center">
-              <Eye size={18} />
-            </div>
-            <div>
-              <div className="text-sm text-slate-300">Listed</div>
-              <div className="text-xl font-semibold text-emerald-200">{stats.listed}</div>
+            <div className="min-w-0">
+              <div className="text-xs text-[var(--text-muted)] truncate">{c.label}</div>
+              <div className="text-xl font-extrabold tabular-nums text-[var(--text)]">{c.value}</div>
             </div>
           </div>
-        </motion.div>
-
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-4 sm:p-5 lg:p-6 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center">
-              <Home size={18} />
-            </div>
-            <div>
-              <div className="text-sm text-slate-300">Sold</div>
-              <div className="text-xl font-semibold text-blue-200">{stats.sold}</div>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-4 sm:p-5 lg:p-6 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center">
-              <DollarSign size={18} />
-            </div>
-            <div>
-              <div className="text-sm text-slate-300">Total Value</div>
-              <div className="text-xl font-semibold text-emerald-200">{formatCurrency(stats.totalValue)}</div>
-            </div>
-          </div>
-        </motion.div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Properties Table */}
-        <div className="xl:col-span-2 rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-6 shadow-lg">
-          {/* Search and Filters */}
-          <div className="flex flex-col md:flex-row gap-3 md:items-center mb-6">
-            <div className="flex-1 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-black/30 text-slate-200">
-              <Search size={16} className="text-emerald-300" />
+        <div className="xl:col-span-2 surface-card p-5 sm:p-6 space-y-5">
+          {/* Controls */}
+          <div className="flex flex-col md:flex-row gap-3">
+            <div className="flex-1 relative">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 value={searchQuery}
-                onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1) }}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
+                  setCurrentPage(1)
+                }}
                 placeholder="Search properties..."
-                className="w-full bg-transparent outline-none placeholder-slate-400"
+                className="w-full h-10 pl-10 pr-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                 aria-label="Search properties"
               />
             </div>
-            <select 
-              value={statusFilter} 
-              onChange={e => { setStatusFilter(e.target.value as PropertyStatus | 'All'); setCurrentPage(1) }}
-              className="px-3 py-2 rounded-xl border border-white/10 bg-black/30 text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as PropertyStatus | 'All')
+                setCurrentPage(1)
+              }}
               aria-label="Filter by status"
+              className="h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
             >
               <option value="All">All Status</option>
               <option value="Listed">Listed</option>
@@ -316,11 +300,14 @@ export default function Properties() {
               <option value="Under Contract">Under Contract</option>
               <option value="Off Market">Off Market</option>
             </select>
-            <select 
-              value={typeFilter} 
-              onChange={e => { setTypeFilter(e.target.value as PropertyType | 'All'); setCurrentPage(1) }}
-              className="px-3 py-2 rounded-xl border border-white/10 bg-black/30 text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            <select
+              value={typeFilter}
+              onChange={(e) => {
+                setTypeFilter(e.target.value as PropertyType | 'All')
+                setCurrentPage(1)
+              }}
               aria-label="Filter by type"
+              className="h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
             >
               <option value="All">All Types</option>
               <option value="House">House</option>
@@ -332,56 +319,64 @@ export default function Properties() {
             </select>
           </div>
 
-          {/* Properties Table */}
+          {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-slate-300 border-b border-white/10">
-                  <th className="text-left p-3 font-medium">Property</th>
-                  <th className="text-left p-3 font-medium">Type</th>
-                  <th className="text-left p-3 font-medium">Location</th>
-                  <th className="text-right p-3 font-medium">Price</th>
-                  <th className="text-left p-3 font-medium">Status</th>
-                  <th className="text-left p-3 font-medium">Agent</th>
-                  <th className="text-center p-3 font-medium">Actions</th>
+                <tr className="text-left text-xs uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
+                  <th className="p-3">Property</th>
+                  <th className="p-3">Type</th>
+                  <th className="p-3">Location</th>
+                  <th className="p-3 text-right">Price</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {paginatedProperties.map((property) => (
-                  <tr 
-                    key={property.id} 
-                    className="hover:bg-white/5 cursor-pointer transition-colors border-b border-white/5"
+                  <tr
+                    key={property.id}
                     onClick={() => setSelectedProperty(property)}
+                    className="border-t border-[var(--border)] hover:bg-[var(--overlay-hover)] cursor-pointer"
                   >
                     <td className="p-3">
-                      <div>
-                        <div className="font-medium text-slate-200">{property.name}</div>
-                        {property.bedrooms && property.bathrooms && (
-                          <div className="text-xs text-slate-400">{property.bedrooms}bd • {property.bathrooms}ba</div>
-                        )}
-                      </div>
+                      <div className="font-semibold text-[var(--text)] whitespace-nowrap">{property.name}</div>
+                      {property.bedrooms !== undefined && property.bathrooms !== undefined && (
+                        <div className="text-xs text-[var(--text-muted)]">
+                          {property.bedrooms} bd · {property.bathrooms} ba
+                        </div>
+                      )}
                     </td>
-                    <td className="p-3 text-slate-300">{property.type}</td>
-                    <td className="p-3 text-slate-300">{property.location}</td>
-                    <td className="p-3 text-right font-medium text-emerald-200">{formatCurrency(property.price)}</td>
+                    <td className="p-3 text-[var(--text-muted)]">{property.type}</td>
+                    <td className="p-3 text-[var(--text-muted)] whitespace-nowrap">{property.location}</td>
+                    <td className="p-3 text-right font-bold tabular-nums text-[var(--text)] whitespace-nowrap">
+                      {formatPrice(property.price, { compact: true })}
+                    </td>
                     <td className="p-3">
-                      <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(property.status)}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${getStatusColor(property.status)}`}>
                         {property.status}
                       </span>
                     </td>
-                    <td className="p-3 text-slate-300">{property.agent || 'Unassigned'}</td>
                     <td className="p-3">
                       <div className="flex items-center justify-center gap-2">
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); openEdit(property) }}
-                          className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openEdit(property)
+                          }}
+                          className="p-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] cursor-pointer"
                           aria-label={`Edit ${property.name}`}
                         >
                           <Edit size={14} />
                         </button>
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); setConfirmDelete(property.id) }}
-                          className="px-2 py-1 rounded-lg bg-red-500/20 text-red-200 hover:bg-red-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 transition-colors"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setConfirmDelete(property.id)
+                          }}
+                          className="p-1.5 rounded-lg bg-red-500/10 text-red-500 cursor-pointer"
                           aria-label={`Delete ${property.name}`}
                         >
                           <Trash2 size={14} />
@@ -394,71 +389,46 @@ export default function Properties() {
             </table>
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
-              <div className="text-sm text-slate-400">
-                Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredProperties.length)} of {filteredProperties.length} properties
-              </div>
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] text-xs">
+              <span className="text-[var(--text-muted)]">
+                Page {currentPage} of {totalPages}
+              </span>
+              <div className="flex gap-2">
                 <button
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  type="button"
                   disabled={currentPage === 1}
-                  className="px-3 py-1 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-                  aria-label="Previous page"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="btn-outline px-3 py-1 min-h-[32px]"
                 >
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={14} />
                 </button>
-                <span className="px-3 py-1 text-sm text-slate-300">
-                  {currentPage} of {totalPages}
-                </span>
                 <button
-                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  type="button"
                   disabled={currentPage === totalPages}
-                  className="px-3 py-1 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-                  aria-label="Next page"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="btn-outline px-3 py-1 min-h-[32px]"
                 >
-                  <ChevronRight size={16} />
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* AI Ad Preview */}
-        <div className="rounded-2xl border border-white/10 bg-black/30 backdrop-blur-md p-6 shadow-lg">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center">
-              <Eye size={16} />
-            </div>
-            <div>
-              <div className="font-medium text-emerald-200">AI Marketing Copy</div>
-              <div className="text-xs text-slate-400">Auto-generated content</div>
-            </div>
+        {/* AI Preview Panel */}
+        <div className="surface-card p-6 space-y-4 self-start">
+          <div className="flex items-center gap-2 font-bold text-[var(--text)]">
+            <Eye size={17} className="text-[var(--ai-accent)]" />
+            <span>AI Marketing Copy Preview</span>
           </div>
-          <motion.div 
-            key={selectedProperty?.id || 'none'}
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            className="bg-white/5 p-4 rounded-xl border border-white/10"
-          >
-            <div className="text-slate-200 text-sm leading-relaxed">{adPreview}</div>
-          </motion.div>
+          <div className="p-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text-secondary)] leading-relaxed">
+            {adPreview}
+          </div>
           {selectedProperty && (
-            <div className="mt-4 pt-4 border-t border-white/10">
-              <div className="text-xs text-slate-400 mb-2">Property Details</div>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Added:</span>
-                  <span className="text-slate-300">{selectedProperty.dateAdded}</span>
-                </div>
-                {selectedProperty.sqft && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Size:</span>
-                    <span className="text-slate-300">{selectedProperty.sqft.toLocaleString()} sq ft</span>
-                  </div>
-                )}
-              </div>
+            <div className="text-xs text-[var(--text-muted)] space-y-1 pt-2 border-t border-[var(--border)]">
+              <div>Advisor: <strong className="text-[var(--text)]">{selectedProperty.agent || 'Unassigned'}</strong></div>
+              <div>Added: <strong className="text-[var(--text)]">{selectedProperty.dateAdded}</strong></div>
             </div>
           )}
         </div>
@@ -467,20 +437,21 @@ export default function Properties() {
       {/* Create/Edit Modal */}
       <AnimatePresence>
         {showModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <motion.div 
-              initial={{ y: 20, opacity: 0, scale: 0.95 }} 
-              animate={{ y: 0, opacity: 1, scale: 1 }} 
-              exit={{ y: 20, opacity: 0, scale: 0.95 }}
-              className="w-full max-w-2xl rounded-2xl border border-white/10 bg-black/40 backdrop-blur-md p-6 shadow-2xl"
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ y: 16, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 16, opacity: 0 }}
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl dropdown-card p-6 space-y-4"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-emerald-200">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-[var(--text)]">
                   {editingProperty ? 'Edit Property' : 'Add New Property'}
                 </h2>
-                <button 
+                <button
+                  type="button"
                   onClick={() => setShowModal(false)}
-                  className="w-8 h-8 rounded-lg bg-white/10 text-slate-400 hover:bg-white/20 hover:text-slate-200 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+                  className="p-1.5 rounded-full hover:bg-[var(--overlay-hover)] cursor-pointer"
                   aria-label="Close modal"
                 >
                   ×
@@ -489,23 +460,20 @@ export default function Properties() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Property Name *</label>
-                  <input 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Property Name *</label>
+                  <input
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Enter property name"
-                    required
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Property Type</label>
-                  <select 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Type</label>
+                  <select
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value as PropertyType })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                   >
                     <option value="House">House</option>
                     <option value="Condo">Condo</option>
@@ -515,75 +483,31 @@ export default function Properties() {
                     <option value="Land">Land</option>
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Location *</label>
-                  <input 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Location *</label>
+                  <input
                     type="text"
                     value={form.location}
                     onChange={(e) => setForm({ ...form, location: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Enter location"
-                    required
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Price *</label>
-                  <input 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Base Price (NGN) *</label>
+                  <input
                     type="number"
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Enter price"
-                    min="0"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Bedrooms</label>
-                  <input 
-                    type="number"
-                    value={form.bedrooms}
-                    onChange={(e) => setForm({ ...form, bedrooms: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Number of bedrooms"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                     min="0"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Bathrooms</label>
-                  <input 
-                    type="number"
-                    value={form.bathrooms}
-                    onChange={(e) => setForm({ ...form, bathrooms: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Number of bathrooms"
-                    min="0"
-                    step="0.5"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Square Feet</label>
-                  <input 
-                    type="number"
-                    value={form.sqft}
-                    onChange={(e) => setForm({ ...form, sqft: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Square footage"
-                    min="0"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Status</label>
-                  <select 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Status</label>
+                  <select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value as PropertyStatus })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                   >
                     <option value="Draft">Draft</option>
                     <option value="Listed">Listed</option>
@@ -592,41 +516,31 @@ export default function Properties() {
                     <option value="Off Market">Off Market</option>
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Assigned Agent</label>
-                  <input 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Advisor</label>
+                  <input
                     type="text"
                     value={form.agent}
                     onChange={(e) => setForm({ ...form, agent: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    placeholder="Agent name"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
                   />
                 </div>
-
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-300 mb-2">Description</label>
-                  <textarea 
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Description</label>
+                  <textarea
+                    rows={3}
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 resize-none"
-                    placeholder="Property description"
-                    rows={3}
+                    className="w-full p-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] resize-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-white/10">
-                <button 
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-white/20 text-slate-300 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 transition-colors"
-                >
+              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border)]">
+                <button type="button" onClick={() => setShowModal(false)} className="btn-outline text-xs px-4 py-2 min-h-[38px]">
                   Cancel
                 </button>
-                <button 
-                  onClick={handleSave}
-                  className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-                >
+                <button type="button" onClick={handleSave} className="btn-primary text-xs px-5 py-2 min-h-[38px]">
                   {editingProperty ? 'Update Property' : 'Create Property'}
                 </button>
               </div>
@@ -635,42 +549,28 @@ export default function Properties() {
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
       <AnimatePresence>
         {confirmDelete && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <motion.div 
-              initial={{ y: 20, opacity: 0, scale: 0.95 }} 
-              animate={{ y: 0, opacity: 1, scale: 1 }} 
-              exit={{ y: 20, opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md rounded-2xl border border-white/10 bg-black/40 backdrop-blur-md p-6 shadow-2xl"
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="w-full max-w-md rounded-2xl dropdown-card p-6 space-y-4"
             >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-red-500/15 text-red-300 flex items-center justify-center">
-                  <AlertCircle size={20} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-200">Delete Property</h3>
-                  <p className="text-sm text-slate-400">This action cannot be undone</p>
-                </div>
+              <div className="flex items-center gap-3">
+                <AlertCircle className="text-red-500" size={22} />
+                <h3 className="text-lg font-bold text-[var(--text)]">Delete Property</h3>
               </div>
-              
-              <p className="text-slate-300 mb-6">
-                Are you sure you want to delete this property? All associated data will be permanently removed.
+              <p className="text-sm text-[var(--text-muted)]">
+                Are you sure you want to remove this listing from the portfolio?
               </p>
-
-              <div className="flex items-center justify-end gap-3">
-                <button 
-                  onClick={() => setConfirmDelete(null)}
-                  className="px-4 py-2 rounded-xl border border-white/20 text-slate-300 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 transition-colors"
-                >
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmDelete(null)} className="btn-outline text-xs px-4 py-2 min-h-[38px]">
                   Cancel
                 </button>
-                <button 
-                  onClick={() => handleDelete(confirmDelete)}
-                  className="px-4 py-2 rounded-xl bg-red-500/20 text-red-200 hover:bg-red-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 transition-colors"
-                >
-                  Delete Property
+                <button type="button" onClick={() => handleDelete(confirmDelete)} className="btn-danger text-xs px-4 py-2 cursor-pointer">
+                  Delete
                 </button>
               </div>
             </motion.div>

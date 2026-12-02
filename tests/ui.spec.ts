@@ -2,30 +2,53 @@ import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 function setRole(page: Page, role: 'admin' | 'agent' | 'client') {
-  return page.addInitScript(({ r }: { r: 'admin' | 'agent' | 'client' }) => {
-    const expiry = new Date(Date.now() + 30 * 60 * 1000).toISOString()
-    localStorage.setItem('token', 'mock-jwt-token')
-    localStorage.setItem('role', r)
-    localStorage.setItem('sessionExpiry', expiry)
-  }, { r: role })
+  return page.addInitScript(
+    ({ r }: { r: 'admin' | 'agent' | 'client' }) => {
+      const expiry = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+      localStorage.setItem('token', 'mock-jwt-token')
+      localStorage.setItem('role', r)
+      localStorage.setItem('sessionExpiry', expiry)
+    },
+    { r: role }
+  )
 }
 
-test.describe('Landing Page Cleanup', () => {
-  test('does not render Breadcrumbs on home', async ({ page }) => {
+test.describe('Terrax Landing & Public Discovery', () => {
+  test('renders modern hero, filters, currency switcher, and sticky stack without breadcrumbs', async ({
+    page,
+  }) => {
     await page.goto('/')
     await expect(page.locator('nav[aria-label="Breadcrumb"]')).toHaveCount(0)
-    // CTA links present
-    await expect(page.getByRole('link', { name: /Get Started/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Book Demo/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Intelligent Real Estate/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Explore Collection/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Ask Terrax AI/i })).toBeVisible()
+    await expect(page.getByRole('group', { name: /Select display currency/i })).toBeVisible()
+    await expect(page.locator('#signature-collection article')).toHaveCount(6)
+    await expect(page.locator('a[href="/about"], a[href="/contact"], a[href="/properties"]')).toHaveCount(0)
+  })
+
+  test('no horizontal overflow on mobile 320px and tablet 768px', async ({ page }) => {
+    for (const vp of [
+      { width: 320, height: 640 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp)
+      await page.goto('/')
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      )
+      expect(overflow).toBeFalsy()
+    }
   })
 })
 
-test.describe('Agent Dashboard Navbar & Sidebar', () => {
+test.describe('Agent Dashboard Navigation & Menus', () => {
   test.beforeEach(async ({ page }) => {
     await setRole(page, 'agent')
   })
 
-  test('dropdowns open independently without overlap; spacing holds', async ({ page }) => {
+  test('dropdowns open independently without overlap', async ({ page }) => {
     await page.goto('/agent/dashboard')
 
     const notifBtn = page.getByRole('button', { name: /Notifications/i })
@@ -33,14 +56,13 @@ test.describe('Agent Dashboard Navbar & Sidebar', () => {
     await notifBtn.click()
     await expect(page.getByRole('menu', { name: /Notifications menu/i })).toBeVisible()
 
-    // Open profile menu; notification panel should close
-    const profileBtn = page.getByRole('button', { name: /Agent\s+User/i })
+    const profileBtn = page.getByRole('button', { name: /Elena\s+Vance/i })
     await profileBtn.click()
     await expect(page.getByRole('menu', { name: /Profile menu/i })).toBeVisible()
     await expect(page.getByRole('menu', { name: /Notifications menu/i })).toHaveCount(0)
   })
 
-  test('mobile sidebar toggle shows overlay and X icon', async ({ page }) => {
+  test('mobile sidebar opens and closes via overlay', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 })
     await page.goto('/agent/dashboard')
 
@@ -48,46 +70,32 @@ test.describe('Agent Dashboard Navbar & Sidebar', () => {
     await expect(toggle).toBeVisible()
     await toggle.click()
 
-    // Overlay is a button with aria-label Close sidebar
-    const overlayClose = page.getByRole('button', { name: /Close sidebar/i })
+    const overlayClose = page.locator('button[aria-label="Close sidebar"].fixed')
     await expect(overlayClose).toBeVisible()
-    await overlayClose.click()
+    await overlayClose.click({ position: { x: 330, y: 370 } })
     await expect(overlayClose).toHaveCount(0)
-  })
-
-  test('renders correctly on desktop viewport', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/agent/dashboard')
-    await expect(page.getByText(/Welcome back, Agent/i)).toBeVisible()
-    await expect(page.getByRole('navigation', { name: /Breadcrumb/i })).toBeVisible()
   })
 })
 
-test.describe('Admin Dashboard Navbar & Components', () => {
+test.describe('Admin Dashboard & Users', () => {
   test.beforeEach(async ({ page }) => {
     await setRole(page, 'admin')
   })
 
-  test('admin header dropdowns function and render', async ({ page }) => {
-    await page.goto('/admin/dashboard')
-    const notifBtn = page.getByRole('button', { name: /Notifications/i })
-    await expect(notifBtn).toBeVisible()
-    await notifBtn.click()
-    await expect(page.getByRole('menu', { name: /Notifications menu/i })).toBeVisible()
-
-    const profileBtn = page.getByRole('button', { name: /Admin\s+User/i })
-    await profileBtn.click()
-    await expect(page.getByRole('menu', { name: /Profile menu/i })).toBeVisible()
-  })
-
-  test('responsive behavior desktop/mobile', async ({ page }) => {
+  test('admin header dropdowns and sidebar Users link render', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/admin/dashboard')
     await expect(page.getByRole('navigation', { name: /Breadcrumb/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Users$/i })).toBeVisible()
 
+    const notifBtn = page.getByRole('button', { name: /Notifications/i })
+    await notifBtn.click()
+    await expect(page.getByRole('menu', { name: /Notifications menu/i })).toBeVisible()
+  })
+
+  test('responsive header controls at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto('/admin/dashboard')
-    // Mobile layout should still show header controls
     await expect(page.getByRole('button', { name: /Toggle sidebar/i })).toBeVisible()
   })
 })

@@ -1,20 +1,11 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { 
-  BarChart3, 
-  TrendingUp, 
-  TrendingDown, 
-  Eye, 
-  Users, 
-  Download,
-  Sparkles,
-  Target,
-  Award,
-  Clock
-} from 'lucide-react'
+import { BarChart3, TrendingUp, TrendingDown, Eye, Users, Download, Cpu, Target, Award, Clock, Wallet } from 'lucide-react'
+import { useCurrency } from '../../contexts/CurrencyContext'
+import { PRODUCT_NAME } from '../../shared/config'
+import toast from 'react-hot-toast'
 
-// Mock analytics data
-const mockData = {
+const baseData = {
   overview: {
     totalViews: 12847,
     viewsChange: 15.3,
@@ -22,8 +13,8 @@ const mockData = {
     conversionChange: -2.1,
     avgEngagement: 4.7,
     engagementChange: 8.9,
-    revenue: 245000,
-    revenueChange: 22.5
+    revenueNGN: 245000000,
+    revenueChange: 22.5,
   },
   propertyViews: [
     { month: 'Jan', views: 2400, leads: 78 },
@@ -31,384 +22,254 @@ const mockData = {
     { month: 'Mar', views: 2800, leads: 82 },
     { month: 'Apr', views: 4100, leads: 125 },
     { month: 'May', views: 3800, leads: 118 },
-    { month: 'Jun', views: 4500, leads: 142 }
+    { month: 'Jun', views: 4500, leads: 142 },
   ],
   topProperties: [
-    { name: 'Luxury Villa Paradise', views: 1250, leads: 45, conversion: 3.6 },
-    { name: 'Modern Downtown Apartment', views: 980, leads: 38, conversion: 3.9 },
-    { name: 'Family House Suburbia', views: 850, leads: 29, conversion: 3.4 },
-    { name: 'Beachfront Condo', views: 720, leads: 25, conversion: 3.5 },
-    { name: 'City Center Penthouse', views: 650, leads: 22, conversion: 3.4 }
+    { name: 'Banana Island Waterfront Villa', views: 1250, leads: 45, conversion: 3.6 },
+    { name: 'Eko Kuramo Sky Penthouse', views: 980, leads: 38, conversion: 3.9 },
+    { name: 'Admiralty Modern Smart Duplex', views: 850, leads: 29, conversion: 3.4 },
+    { name: 'Maitama Limestone Courtyard Villa', views: 720, leads: 25, conversion: 3.5 },
   ],
   insights: [
     {
       type: 'trend',
       title: 'Peak Viewing Hours',
-      description: '3-bedroom apartments in Victoria Island have 20% higher engagement between 6-8 PM',
+      description: 'Smart duplexes in Lekki Phase 1 achieve 20% higher inquiry volume between 6–8 PM.',
       impact: 'high',
-      action: 'Schedule social media posts during peak hours'
+      action: 'Schedule social campaigns for evening peaks',
     },
     {
       type: 'opportunity',
-      title: 'Underperforming Listings',
-      description: 'Properties priced above ₦50M show 35% lower engagement rates',
+      title: 'Pricing Elasticity',
+      description: 'Listings with multi-currency equivalents convert 18% better with international buyers.',
       impact: 'medium',
-      action: 'Consider price adjustments or enhanced marketing'
+      action: 'Highlight USD & GBP equivalents in brochures',
     },
     {
       type: 'success',
       title: 'Top Converting Feature',
-      description: 'Properties with virtual tours convert 45% better than photo-only listings',
+      description: 'Properties with AI-drafted descriptions and virtual tours convert 45% faster.',
       impact: 'high',
-      action: 'Add virtual tours to more properties'
-    }
-  ]
+      action: 'Enable AI copy on all new listings',
+    },
+  ],
 }
 
 export default function AgentAnalytics() {
-  const [timeFilter, setTimeFilter] = useState('30d')
-  const [selectedMetric, setSelectedMetric] = useState('views')
+  const { formatPrice, currencyMeta } = useCurrency()
+  const [timeFilter, setTimeFilter] = useState<'7d' | '30d' | '90d'>('30d')
+  const [selectedMetric, setSelectedMetric] = useState<'views' | 'leads'>('views')
 
-  const NairaIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
-    <span style={{ fontSize: size, lineHeight: 1 }} className={className}>
-      ₦
-    </span>
-  )
+  const scale = timeFilter === '7d' ? 0.25 : timeFilter === '90d' ? 2.6 : 1
 
-  const formatNumber = (num: number) => {
-    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
-    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
-    return num.toString()
-  }
-
-  const getChangeColor = (change: number) => {
-    return change >= 0 ? 'text-emerald-400' : 'text-red-400'
-  }
-
-  const getChangeIcon = (change: number) => {
-    return change >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />
-  }
-
-  const getInsightColor = (type: string) => {
-    switch (type) {
-      case 'trend': return 'border-blue-500/30 bg-blue-500/10'
-      case 'opportunity': return 'border-yellow-500/30 bg-yellow-500/10'
-      case 'success': return 'border-emerald-500/30 bg-emerald-500/10'
-      default: return 'border-slate-500/30 bg-slate-500/10'
-    }
-  }
-
-  const getInsightIcon = (type: string) => {
-    switch (type) {
-      case 'trend': return <TrendingUp className="text-blue-400" />
-      case 'opportunity': return <Target className="text-yellow-400" />
-      case 'success': return <Award className="text-emerald-400" />
-      default: return <BarChart3 className="text-slate-400" />
-    }
-  }
+  const cards = [
+    {
+      title: 'Total Views',
+      value: Math.round(baseData.overview.totalViews * scale).toLocaleString(),
+      change: baseData.overview.viewsChange,
+      icon: Eye,
+      badgeBg: 'bg-emerald-500/15 text-emerald-500',
+    },
+    {
+      title: 'Conversion Rate',
+      value: `${baseData.overview.conversionRate}%`,
+      change: baseData.overview.conversionChange,
+      icon: Target,
+      badgeBg: 'bg-blue-500/15 text-blue-500',
+    },
+    {
+      title: 'Avg Engagement',
+      value: `${baseData.overview.avgEngagement}/5`,
+      change: baseData.overview.engagementChange,
+      icon: Users,
+      badgeBg: 'bg-purple-500/15 text-purple-500',
+    },
+    {
+      title: `Revenue (${currencyMeta.code})`,
+      value: formatPrice(Math.round(baseData.overview.revenueNGN * scale), { compact: true }),
+      change: baseData.overview.revenueChange,
+      icon: Wallet,
+      badgeBg: 'bg-[var(--accent-soft)] text-[var(--accent)]',
+    },
+  ]
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
-            <BarChart3 className="text-emerald-400" />
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)] flex items-center gap-2">
+            <BarChart3 className="text-[var(--accent)]" size={26} />
             Analytics
           </h1>
-          <p className="text-slate-400">Track performance and discover insights</p>
+          <p className="text-sm text-[var(--text-muted)]">Track listing engagement and AI conversion insights.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={timeFilter}
-            onChange={(e) => setTimeFilter(e.target.value)}
-            className="px-4 py-2 bg-black/40 border border-emerald-500/20 rounded-lg text-white focus:outline-none focus:border-emerald-500/50 transition-colors duration-300"
+            onChange={(e) => setTimeFilter(e.target.value as '7d' | '30d' | '90d')}
+            aria-label="Select time range"
+            className="h-10 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-xs font-semibold text-[var(--text)]"
           >
             <option value="7d">Last 7 Days</option>
             <option value="30d">Last 30 Days</option>
             <option value="90d">Last 3 Months</option>
-            <option value="custom">Custom Range</option>
           </select>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-500/20 text-emerald-300 rounded-lg hover:bg-emerald-500/30 transition-colors duration-300"
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                window.print()
+              } catch {
+                // ignore
+              }
+              toast.success('Analytics report ready for export')
+            }}
+            className="btn-primary text-xs px-4 min-h-[40px]"
           >
-            <Download size={16} />
-            Export
-          </motion.button>
+            <Download size={14} /> Export
+          </button>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Overview Cards */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.1 }}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-      >
-        {[
-          {
-            title: 'Total Views',
-            value: mockData.overview.totalViews,
-            change: mockData.overview.viewsChange,
-            icon: Eye,
-            color: 'emerald'
-          },
-          {
-            title: 'Conversion Rate',
-            value: `${mockData.overview.conversionRate}%`,
-            change: mockData.overview.conversionChange,
-            icon: Target,
-            color: 'blue'
-          },
-          {
-            title: 'Avg. Engagement',
-            value: `${mockData.overview.avgEngagement}/5`,
-            change: mockData.overview.engagementChange,
-            icon: Users,
-            color: 'purple'
-          },
-          {
-            title: 'Revenue',
-            value: `₦${formatNumber(mockData.overview.revenue)}`,
-            change: mockData.overview.revenueChange,
-            icon: NairaIcon,
-            color: 'gold'
-          }
-        ].map((metric, index) => (
-          <motion.div
-            key={metric.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            whileHover={{ scale: 1.02, y: -5 }}
-            className="bg-black/40 backdrop-blur-xl border border-emerald-500/20 rounded-2xl p-6 hover:border-emerald-500/40 transition-all duration-300"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className={`p-3 rounded-xl bg-${metric.color}-500/20`}>
-                <metric.icon size={24} className={`text-${metric.color}-400`} />
+      {/* KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {cards.map((metric) => (
+          <div key={metric.title} className="surface-card p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className={`p-2.5 rounded-xl ${metric.badgeBg}`}>
+                <metric.icon size={20} />
               </div>
-              <div className={`flex items-center gap-1 text-sm ${getChangeColor(metric.change)}`}>
-                {getChangeIcon(metric.change)}
-                {Math.abs(metric.change)}%
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-white mb-1">{metric.value}</div>
-            <div className="text-slate-400 text-sm">{metric.title}</div>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Property Views Chart */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-black/40 backdrop-blur-xl border border-emerald-500/20 rounded-2xl p-6"
-        >
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-semibold text-white">Property Views Trend</h3>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSelectedMetric('views')}
-                className={`px-3 py-1 rounded-lg text-sm transition-colors duration-300 ${
-                  selectedMetric === 'views'
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'text-slate-400 hover:text-white'
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                  metric.change >= 0 ? 'text-[var(--ai-accent)]' : 'text-red-500'
                 }`}
+              >
+                {metric.change >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                {Math.abs(metric.change)}%
+              </span>
+            </div>
+            <div>
+              <div className="text-2xl font-extrabold tabular-nums text-[var(--text)]">{metric.value}</div>
+              <div className="text-xs text-[var(--text-muted)]">{metric.title}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="surface-card p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-[var(--text)]">Property Views Trend</h2>
+            <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-muted)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedMetric('views')}
+                className={`px-3 py-1 rounded-full font-semibold cursor-pointer ${selectedMetric === 'views' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)]'}`}
               >
                 Views
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedMetric('leads')}
-                className={`px-3 py-1 rounded-lg text-sm transition-colors duration-300 ${
-                  selectedMetric === 'leads'
-                    ? 'bg-blue-500/20 text-blue-300'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded-full font-semibold cursor-pointer ${selectedMetric === 'leads' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)]'}`}
               >
                 Leads
               </button>
             </div>
           </div>
-          
-          {/* Simple Bar Chart */}
-          <div className="space-y-4">
-            {mockData.propertyViews.map((data, index) => (
-              <motion.div
-                key={data.month}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex items-center gap-4"
-              >
-                <div className="w-8 text-slate-400 text-sm">{data.month}</div>
-                <div className="flex-1 relative">
-                  <div className="h-8 bg-slate-700/50 rounded-lg overflow-hidden">
+
+          <div className="space-y-3">
+            {baseData.propertyViews.map((data) => {
+              const raw = selectedMetric === 'views' ? data.views : data.leads
+              const max = selectedMetric === 'views' ? 4500 : 150
+              const pct = Math.min(100, Math.round((raw / max) * 100))
+              return (
+                <div key={data.month} className="flex items-center gap-3">
+                  <div className="w-8 text-xs font-semibold text-[var(--text-muted)]">{data.month}</div>
+                  <div className="flex-1 h-7 rounded-lg bg-[var(--surface-muted)] overflow-hidden relative">
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={{ 
-                        width: `${(selectedMetric === 'views' ? data.views : data.leads) / 
-                                (selectedMetric === 'views' ? 4500 : 150) * 100}%` 
-                      }}
-                      transition={{ delay: index * 0.1, duration: 0.8 }}
-                      className={`h-full ${
-                        selectedMetric === 'views' 
-                          ? 'bg-gradient-to-r from-emerald-500 to-emerald-400' 
-                          : 'bg-gradient-to-r from-blue-500 to-blue-400'
-                      }`}
+                      animate={{ width: `${pct}%` }}
+                      className="h-full bg-[var(--accent)] rounded-lg"
                     />
                   </div>
-                  <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white text-sm font-medium">
-                    {selectedMetric === 'views' ? formatNumber(data.views) : data.leads}
+                  <div className="w-12 text-right text-xs font-bold tabular-nums text-[var(--text)]">
+                    {Math.round(raw * scale)}
                   </div>
                 </div>
-              </motion.div>
-            ))}
+              )
+            })}
           </div>
-        </motion.div>
+        </div>
 
-        {/* Top Properties */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-black/40 backdrop-blur-xl border border-emerald-500/20 rounded-2xl p-6"
-        >
-          <h3 className="text-xl font-semibold text-white mb-6">Top Performing Properties</h3>
-          <div className="space-y-4">
-            {mockData.topProperties.map((property, index) => (
-              <motion.div
+        <div className="surface-card p-6 space-y-4">
+          <h2 className="font-bold text-[var(--text)]">Top Performing Listings</h2>
+          <div className="space-y-3">
+            {baseData.topProperties.map((property, index) => (
+              <div
                 key={property.name}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex items-center justify-between p-4 rounded-xl bg-black/40 hover:bg-emerald-500/5 transition-colors duration-300"
+                className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-sm">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center font-bold text-xs shrink-0">
                     {index + 1}
-                  </div>
-                  <div>
-                    <div className="text-white font-medium text-sm">{property.name}</div>
-                    <div className="text-slate-400 text-xs">
-                      {formatNumber(property.views)} views • {property.leads} leads
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[var(--text)] truncate">{property.name}</div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      {property.views} views · {property.leads} leads
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-emerald-400 font-bold text-sm">{property.conversion}%</div>
-                  <div className="text-slate-400 text-xs">conversion</div>
+                <div className="text-right shrink-0">
+                  <div className="text-sm font-extrabold text-[var(--ai-accent)]">{property.conversion}%</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">conv.</div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* AI Insights */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="bg-black/40 backdrop-blur-xl border border-emerald-500/20 rounded-2xl p-6"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <Sparkles className="text-emerald-400" />
-          <h3 className="text-xl font-semibold text-white">AI Predictive Insights</h3>
-          <span className="px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-medium">
-            Powered by Homekey AI
+      {/* AI Predictive Insights */}
+      <div className="surface-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Cpu className="text-[var(--ai-accent)]" size={18} />
+          <h2 className="font-bold text-[var(--text)]">AI Predictive Insights</h2>
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--ai-accent-soft)] text-[var(--ai-accent)] text-xs font-semibold">
+            {PRODUCT_NAME} Intelligence
           </span>
         </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {mockData.insights.map((insight, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{ scale: 1.02 }}
-              className={`p-6 rounded-xl border ${getInsightColor(insight.type)} transition-all duration-300`}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                {getInsightIcon(insight.type)}
-                <span className="text-white font-medium">{insight.title}</span>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {baseData.insights.map((insight) => (
+            <div key={insight.title} className="p-4 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-sm text-[var(--text)]">{insight.title}</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)] uppercase">
+                  {insight.impact}
+                </span>
               </div>
-              
-              <p className="text-slate-300 text-sm mb-4 leading-relaxed">
-                {insight.description}
-              </p>
-              
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400 text-xs">Impact Level</span>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    insight.impact === 'high' 
-                      ? 'bg-red-500/20 text-red-300' 
-                      : insight.impact === 'medium'
-                      ? 'bg-yellow-500/20 text-yellow-300'
-                      : 'bg-green-500/20 text-green-300'
-                  }`}>
-                    {insight.impact}
-                  </span>
-                </div>
-                
-                <div className="p-3 bg-black/40 rounded-lg">
-                  <div className="text-slate-400 text-xs mb-1">Recommended Action:</div>
-                  <div className="text-white text-sm">{insight.action}</div>
-                </div>
-              </div>
-            </motion.div>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{insight.description}</p>
+              <div className="text-xs font-semibold text-[var(--ai-accent)]">Next: {insight.action}</div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
 
-      {/* Performance Summary */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="bg-gradient-to-r from-emerald-500/10 to-blue-500/10 border border-emerald-500/20 rounded-2xl p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <Award className="text-emerald-400" />
-            <h3 className="text-xl font-semibold text-white">Performance Summary</h3>
-          </div>
-          <div className="flex items-center gap-2 text-slate-400 text-sm">
-            <Clock size={16} />
-            Updated 5 minutes ago
+      <div className="surface-card p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Award className="text-[var(--accent)]" size={22} />
+          <div>
+            <div className="font-bold text-[var(--text)]">Advisor Performance Grade: A+</div>
+            <div className="text-xs text-[var(--text-muted)]">Top 10% of advisors · 85% monthly target achieved</div>
           </div>
         </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center">
-            <div className="text-3xl font-bold text-emerald-400 mb-2">A+</div>
-            <div className="text-white font-medium mb-1">Overall Grade</div>
-            <div className="text-slate-400 text-sm">Top 10% of agents</div>
-          </div>
-          
-          <div className="text-center">
-            <div className="text-3xl font-bold text-blue-400 mb-2">85%</div>
-            <div className="text-white font-medium mb-1">Goal Achievement</div>
-            <div className="text-slate-400 text-sm">Monthly targets</div>
-          </div>
-          
-          <div className="text-center">
-            <div className="text-3xl font-bold text-purple-400 mb-2">12</div>
-            <div className="text-white font-medium mb-1">Properties Sold</div>
-            <div className="text-slate-400 text-sm">This month</div>
-          </div>
+        <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+          <Clock size={14} /> Updated live
         </div>
-      </motion.div>
+      </div>
     </div>
   )
 }

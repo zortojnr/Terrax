@@ -1,31 +1,34 @@
-import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import type { TouchEvent as ReactTouchEvent } from 'react'
 import { motion } from 'framer-motion'
-import { 
-  Gauge, 
-  Building2, 
-  Users, 
-  Sparkles, 
-  FileText, 
-  BarChart3, 
+import {
+  Gauge,
+  Building2,
+  Users,
+  Wand2,
+  FileText,
+  BarChart3,
   Settings as SettingsIcon,
   User,
   Menu,
   X,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react'
+import { TerraxLogo } from '../components/ui/TerraxLogo'
 import ThemeToggle from '../components/ui/ThemeToggle'
+import CurrencySwitcher from '../components/ui/CurrencySwitcher'
 import ProfileMenu from '../components/ui/ProfileMenu'
 import NotificationDropdown from '../components/ui/NotificationDropdown'
 import Breadcrumbs from '../components/ui/Breadcrumbs'
 import { useAuth } from '../contexts/AuthContext'
+import { PRODUCT_NAME } from '../shared/config'
 
 const navItems = [
   { to: '/agent/dashboard', label: 'Dashboard', icon: Gauge },
   { to: '/agent/properties', label: 'My Properties', icon: Building2 },
   { to: '/agent/clients', label: 'Clients', icon: Users },
-  { to: '/agent/marketing', label: 'AI Marketing', icon: Sparkles },
+  { to: '/agent/marketing', label: 'AI Marketing', icon: Wand2 },
   { to: '/agent/documents', label: 'Documents', icon: FileText },
   { to: '/agent/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/agent/settings', label: 'Settings', icon: SettingsIcon },
@@ -51,14 +54,8 @@ export default function AgentLayout() {
       }
     }
 
-    const onMouseDown = (e: MouseEvent) => {
-      handleCommon(e.target as Node | null)
-    }
-
-    const onTouchStartDoc = (e: TouchEvent) => {
-      handleCommon(e.target as Node | null)
-    }
-
+    const onMouseDown = (e: MouseEvent) => handleCommon(e.target as Node | null)
+    const onTouchStartDoc = (e: TouchEvent) => handleCommon(e.target as Node | null)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenMenu('none')
@@ -76,16 +73,19 @@ export default function AgentLayout() {
     }
   }, [])
 
-  // Prevent body scroll when sidebar is open
   useEffect(() => {
     const body = document.body
     if (sidebarOpen) body.style.overflow = 'hidden'
     else body.style.overflow = ''
-    return () => { body.style.overflow = '' }
+    return () => {
+      body.style.overflow = ''
+    }
   }, [sidebarOpen])
 
-  // Close sidebar on route change or when resizing to desktop
-  useEffect(() => { setSidebarOpen(false) }, [location.pathname])
+  useEffect(() => {
+    setSidebarOpen(false)
+  }, [location.pathname])
+
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth
@@ -96,7 +96,6 @@ export default function AgentLayout() {
     return () => window.removeEventListener('resize', onResize)
   }, [sidebarOpen])
 
-  // Simple touch gesture to close sidebar by swiping left
   const touchStartX = useRef<number | null>(null)
   const onAsideTouchStart = (e: ReactTouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null
@@ -104,19 +103,18 @@ export default function AgentLayout() {
   const onAsideTouchEnd = (e: ReactTouchEvent) => {
     if (touchStartX.current == null) return
     const endX = e.changedTouches[0]?.clientX ?? touchStartX.current
-    const deltaX = endX - touchStartX.current
-    if (deltaX < -50 && !isDesktop) setSidebarOpen(false)
+    if (endX - touchStartX.current < -50 && !isDesktop) setSidebarOpen(false)
     touchStartX.current = null
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      {/* Fixed Sidebar */}
-      <motion.aside 
-        initial={{ x: -280 }}
-        animate={{ x: isDesktop ? 0 : (sidebarOpen ? 0 : -280) }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="fixed left-0 top-0 h-full w-[280px] lg:w-[300px] border-r border-emerald-500/20 bg-black/60 backdrop-blur-xl shadow-2xl shadow-emerald-500/10 z-40"
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      {/* Sidebar */}
+      <motion.aside
+        initial={false}
+        animate={{ x: isDesktop ? 0 : sidebarOpen ? 0 : -280 }}
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="fixed left-0 top-0 h-full w-[270px] border-r border-[var(--border)] bg-[var(--surface)] shadow-xl z-50 flex flex-col"
         role="navigation"
         aria-label="Agent sidebar"
         aria-hidden={!isDesktop && !sidebarOpen}
@@ -124,124 +122,98 @@ export default function AgentLayout() {
         onTouchStart={onAsideTouchStart}
         onTouchEnd={onAsideTouchEnd}
       >
-        <div className="h-full flex flex-col">
-          {/* Logo Section */}
-          <div className="px-6 lg:px-8 py-8 lg:py-10 border-b border-emerald-500/20 shrink-0">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-center"
-            >
-              <div className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-emerald-400 to-gold-400 bg-clip-text text-transparent">
-                Real Estate Pro
+        <div className="px-6 py-5 border-b border-[var(--border)] flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-[#181715] dark:bg-white text-white dark:text-[#181715] flex items-center justify-center">
+              <TerraxLogo size={17} />
+            </span>
+            <div>
+              <div className="font-display text-xl font-extrabold uppercase text-[var(--accent)] leading-none">
+                {PRODUCT_NAME}
               </div>
-              <div className="text-sm lg:text-base text-emerald-300/70 mt-2">Agent Workspace</div>
-              <div className="text-xs text-white/50 mt-1">Powered by ColAI</div>
-            </motion.div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto px-4 lg:px-6 py-6 lg:py-8 space-y-3">
-            {navItems.map(({ to, label, icon: Icon }, index) => (
-              <motion.div
-                key={to}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.06 * index }}
-              >
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    `group flex items-center gap-3 px-4 lg:px-5 py-2.5 lg:py-3.5 rounded-xl transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                      isActive 
-                        ? 'bg-gradient-to-r from-emerald-500/20 to-gold-500/20 text-emerald-200 shadow-lg shadow-emerald-500/20' 
-                        : 'text-slate-200 hover:bg-emerald-500/10 hover:text-emerald-200 hover:shadow-md hover:shadow-emerald-500/10'
-                    }`
-                  }
-                >
-                  <Icon size={20} className="text-emerald-300/80 group-hover:text-emerald-200 group-hover:scale-110 transition-all duration-300" />
-                  <span className="text-sm lg:text-base font-medium tracking-tight">{label}</span>
-                  <div className="ml-auto w-2 h-2 rounded-full bg-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                </NavLink>
-              </motion.div>
-            ))}
-          </nav>
-
-          {/* Agent Info Card */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="mt-auto px-4 lg:px-6 pb-6 lg:pb-8"
-          >
-            <div className="p-4 lg:p-5 rounded-xl bg-gradient-to-r from-emerald-500/10 to-gold-500/10 border border-emerald-500/20">
-              <div className="flex items-center gap-3 lg:gap-4">
-                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-gradient-to-r from-emerald-400 to-gold-400 flex items-center justify-center">
-                  <User size={20} className="text-slate-900" />
-                </div>
-                <div>
-                  <div className="text-sm lg:text-base font-medium text-emerald-300">{user?.firstName} {user?.lastName}</div>
-                  <div className="text-xs lg:text-sm text-slate-400">Premium Agent</div>
-                </div>
-              </div>
+              <div className="text-[11px] text-[var(--text-muted)] mt-0.5">Agent Workspace</div>
             </div>
-          </motion.div>
+          </Link>
+          {!isDesktop && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {navItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--overlay-hover)] hover:text-[var(--text)]'
+                }`
+              }
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-[var(--border)] space-y-2">
+          <div className="p-3 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+              <User size={16} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[var(--text)] truncate">
+                {user?.firstName} {user?.lastName}
+              </div>
+              <div className="text-[11px] text-[var(--ai-accent)] font-medium">Lead Advisor · {PRODUCT_NAME}</div>
+            </div>
+          </div>
         </div>
       </motion.aside>
 
-      {/* Main Content Area */}
-      <div className="lg:ml-[300px] flex flex-col min-h-screen">
-        {/* Sticky Top Navbar */}
-        <motion.header 
-          initial={{ y: -64 }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="sticky top-0 z-50 flex items-center justify-between px-3 sm:px-5 lg:px-8 xl:px-10 h-16 border-b border-emerald-500/20 bg-black/40 backdrop-blur-xl shadow-lg shadow-emerald-500/5"
-        >
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="flex items-center gap-1 sm:gap-2 min-w-0"
-          >
-            {/* Mobile Sidebar Toggle */}
+      {/* Main Content */}
+      <div className="lg:ml-[270px] flex flex-col min-h-screen">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-6 h-16 border-b border-[var(--border)] bg-[var(--nav-bg)] backdrop-blur-md">
+          <div className="flex items-center gap-2 min-w-0">
             {!isDesktop && (
-            <button
-              aria-label="Toggle sidebar"
-              aria-expanded={sidebarOpen}
-              aria-controls="agent-sidebar"
-              onClick={() => setSidebarOpen(s => !s)}
-              className="inline-flex items-center justify-center p-2 rounded-md bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0"
-            >
-              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+              <button
+                type="button"
+                aria-label="Toggle sidebar"
+                aria-expanded={sidebarOpen}
+                aria-controls="agent-sidebar"
+                onClick={() => setSidebarOpen((s) => !s)}
+                className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:text-[var(--accent)] shrink-0 cursor-pointer"
+              >
+                {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
             )}
-            {/* Back Button */}
             <button
               type="button"
               aria-label="Go back"
-              onClick={() => navigate(-1)}
-              className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-black/20 text-white hover:text-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60 shrink-0"
+              onClick={() => void navigate(-1)}
+              className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:text-[var(--accent)] shrink-0 cursor-pointer"
             >
               <ChevronLeft size={18} />
             </button>
-            <div className="text-sm sm:text-base lg:text-xl font-semibold text-emerald-300 truncate max-w-[50vw] sm:max-w-[60vw]">
-              Welcome back, {user?.firstName || 'Agent'} 👋
+            <div className="text-sm sm:text-base font-semibold truncate">
+              Welcome back, {user?.firstName || 'Agent'}
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="flex items-center gap-2 sm:gap-3"
-          >
-            <div className="hidden sm:block">
-              <ThemeToggle />
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden md:block">
+              <CurrencySwitcher compact />
             </div>
-            
-            {/* Unified components to keep styling consistent and avoid overlap */}
+            <ThemeToggle />
             <NotificationDropdown
               open={openMenu === 'notification'}
               onToggle={() => setOpenMenu(openMenu === 'notification' ? 'none' : 'notification')}
@@ -252,34 +224,25 @@ export default function AgentLayout() {
               onToggle={() => setOpenMenu(openMenu === 'profile' ? 'none' : 'profile')}
               containerRef={profileRef}
             />
-          </motion.div>
-        </motion.header>
+          </div>
+        </header>
 
-        {/* Main Content */}
-        <motion.main 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-          className="flex-1 p-4 sm:p-6 lg:p-8 xl:p-10 bg-gradient-to-br from-slate-900/50 to-slate-800/50 min-h-screen overflow-x-hidden"
-        >
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto overflow-x-hidden">
           <div className="mb-4">
             <Breadcrumbs baseLabel="Agent" />
           </div>
-          <div className="max-w-7xl mx-auto space-y-8">
-            {/* Render page content directly; pages manage their own cards/layout */}
-            <Outlet />
-          </div>
-        </motion.main>
-
-        {/* Mobile overlay when sidebar is open */}
-        {!isDesktop && sidebarOpen && (
-          <button
-            aria-label="Close sidebar"
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
-          />
-        )}
+          <Outlet />
+        </main>
       </div>
+
+      {!isDesktop && sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+        />
+      )}
     </div>
   )
 }

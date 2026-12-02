@@ -394,7 +394,7 @@ const ESignature: React.FC<ESignatureProps> = ({
                     return (
                       <button
                         key={mode.key}
-                        onClick={() => setSignatureMode(mode.key as any)}
+                        onClick={() => setSignatureMode(mode.key as 'draw' | 'type' | 'upload')}
                         className={`flex-1 flex items-center justify-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                           signatureMode === mode.key
                             ? 'bg-white text-emerald-600 shadow-sm'

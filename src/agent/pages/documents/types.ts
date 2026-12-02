@@ -101,7 +101,7 @@ export type DocumentStatus =
 
 export interface AIGenerationRequest {
   templateId: string
-  fields: Record<string, any>
+  fields: Record<string, string | number | boolean | undefined>
   customInstructions?: string
 }
 

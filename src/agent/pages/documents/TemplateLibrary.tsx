@@ -9,8 +9,8 @@ import {
   Copy, 
   Trash2, 
   Upload, 
-  Star,
-  StarOff,
+  Bookmark,
+  BookmarkCheck,
   Calendar,
   User,
   Tag,
@@ -101,9 +101,9 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
                   className="text-gray-400 hover:text-yellow-500 transition-colors"
                 >
                   {template.isFavorite ? (
-                    <Star className="w-4 h-4 fill-current text-yellow-500" />
+                    <BookmarkCheck className="w-4 h-4 fill-current text-[var(--accent)]" />
                   ) : (
-                    <StarOff className="w-4 h-4" />
+                    <Bookmark className="w-4 h-4" />
                   )}
                 </button>
               </div>
@@ -202,9 +202,9 @@ const TemplateCard: React.FC<TemplateCardProps> = ({
             className="text-gray-400 hover:text-yellow-500 transition-colors"
           >
             {template.isFavorite ? (
-              <Star className="w-4 h-4 fill-current text-yellow-500" />
+              <BookmarkCheck className="w-4 h-4 fill-current text-[var(--accent)]" />
             ) : (
-              <StarOff className="w-4 h-4" />
+              <Bookmark className="w-4 h-4" />
             )}
           </button>
           <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center space-x-1">
@@ -317,7 +317,7 @@ const TemplateLibrary: React.FC = () => {
   }, [searchQuery, selectedCategory, selectedTags]);
 
   const handleUseTemplate = (template: Template) => {
-    navigate('/agent/documents/new', { state: { selectedTemplate: template } });
+    void navigate('/agent/documents/new', { state: { selectedTemplate: template } });
   };
 
   const handleEditTemplate = (template: Template) => {
@@ -396,7 +396,7 @@ const TemplateLibrary: React.FC = () => {
             </motion.button>
             
             <motion.button
-              onClick={() => navigate('/agent/documents/new')}
+              onClick={() => void navigate('/agent/documents/new')}
               className="px-4 py-2 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors flex items-center space-x-2"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -479,7 +479,7 @@ const TemplateLibrary: React.FC = () => {
                               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                           }`}
                         >
-                          {category === 'all' ? 'All' : documentTypeLabels[category as DocumentType]}
+                          {category === 'all' ? 'All' : documentTypeLabels[category]}
                         </button>
                       ))}
                     </div>

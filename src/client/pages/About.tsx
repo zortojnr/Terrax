@@ -1,178 +1,146 @@
-import { motion } from 'framer-motion'
-import { Brain, Building2, Users, LineChart, FileText, Sparkles, ShieldCheck, Award, Target } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  Brain,
+  Building2,
+  Users,
+  LineChart,
+  FileText,
+  Cpu,
+  ShieldCheck,
+  Award,
+  Target,
+  Bot,
+  ArrowRight,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-}
+import { TerraxLogo } from '../../components/ui/TerraxLogo'
+import { PRODUCT_NAME, AI_ASSISTANT_NAME, COMPANY_NAME } from '../../shared/config'
+import { fadeSlideUp, staggerContainer } from '../../shared/motion'
 
 export default function About() {
+  const prefersReducedMotion = useReducedMotion()
+
   return (
-    <div className="relative">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2 }}
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              'radial-gradient(900px 300px at 10% 20%, rgba(16,185,129,0.18), transparent), radial-gradient(700px 280px at 80% 30%, rgba(255,215,0,0.12), transparent)'
-          }}
-        />
-        {/* Subtle AI particles */}
-        <div className="absolute inset-0 -z-10 pointer-events-none">
-          {[...Array(18)].map((_, i) => (
-            <motion.span
-              key={i}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0.1, 0.35, 0.1], y: [0, -8, 0] }}
-              transition={{ duration: 3 + (i % 5), repeat: Infinity, delay: i * 0.15 }}
-              className="absolute w-1.5 h-1.5 rounded-full"
-              style={{
-                left: `${(i * 57) % 100}%`,
-                top: `${(i * 31) % 100}%`,
-                background: i % 2 === 0 ? 'rgba(16,185,129,0.6)' : 'rgba(255,215,0,0.5)',
-                filter: 'blur(1.5px)'
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="max-w-6xl mx-auto px-6 pt-24 pb-16 text-center">
-          <motion.h1 variants={fadeUp} initial="hidden" animate="show" className="text-4xl md:text-6xl font-bold tracking-tight">
-            About Real Estate Pro
-          </motion.h1>
-          <motion.p variants={fadeUp} initial="hidden" animate="show" className="mt-4 text-muted text-lg">
-            Smart, simple, and automated property solutions by Homekey Global Investment Ltd.
-          </motion.p>
-        </div>
-      </section>
-
-      {/* Overview Section */}
-      <section className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="space-y-4">
-          <div className="text-xl font-medium">Elevating real estate with intelligence</div>
-          <p className="text-white/80">
-            Real Estate Pro is an intelligent automation platform by Homekey Global Investment Ltd, built to transform the real estate experience.
-            Whether you are buying, selling, or managing properties, Real Estate Pro simplifies every process through AI, from automated marketing and client management to document generation and predictive analytics.
+    <div className="py-6 sm:py-10 space-y-12">
+      {/* Editorial Hero Split */}
+      <section className="rounded-[2rem] overflow-hidden border border-[var(--border)] bg-[var(--surface)] grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center space-y-5">
+          <span className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold uppercase tracking-wider">
+            <TerraxLogo size={14} /> About {PRODUCT_NAME}
+          </span>
+          <h1 className="font-display text-4xl sm:text-6xl font-extrabold uppercase tracking-tight leading-[0.95] text-[var(--text)]">
+            Elevating Nigerian Real Estate Advisory
+          </h1>
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-xl">
+            {PRODUCT_NAME} by {COMPANY_NAME} unifies curated property discovery across Lagos and Abuja
+            with multi-currency NGN, USD, and GBP pricing, intelligent client matching, and digital document closing.
           </p>
-          <p className="text-white/80">
-            Powered by ColAI, our system helps agents, investors, and property buyers make faster, smarter, and more informed decisions, all from one powerful, easy to use platform.
-          </p>
-        </motion.div>
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card h-64 grid place-items-center overflow-hidden">
-          <motion.div initial={{ scale: 0.95, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6 }} className="w-full h-full bg-gradient-to-tr from-white/10 to-white/5 rounded-xl" />
-          <div className="absolute flex items-center gap-2 text-white/80">
-            <Sparkles size={18} className="text-emerald-400" />
-            Futuristic smart city illustration placeholder
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link to="/properties" className="btn-primary text-sm px-6">
+              Explore Portfolio <ArrowRight size={15} />
+            </Link>
+            <Link to="/contact" className="btn-outline text-sm px-5">
+              Speak With Us
+            </Link>
           </div>
-        </motion.div>
+        </div>
+        <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full">
+          <img
+            src="/images/properties/asokoro-executive-mansion.jpg"
+            alt="Contemporary Nigerian executive residence in Asokoro, Abuja"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          <div className="absolute bottom-4 left-4 right-4 px-4 py-2.5 rounded-xl bg-black/60 backdrop-blur-md text-white text-xs font-medium">
+            Asokoro · Maitama · Guzape · Ikoyi · Lekki Phase 1 · Victoria Island
+          </div>
+        </div>
       </section>
 
-      {/* Mission & Vision */}
-      <section className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Thesis Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {[
           {
-            title: 'Mission',
-            text:
-              'To revolutionize the real estate industry by merging advanced AI technology with modern property management, creating seamless automation that enhances productivity, accuracy, and customer satisfaction.',
+            title: 'Our Mission',
+            text: `Bring clarity, title verification discipline, and speed to premier Nigerian real estate transactions for both resident and diaspora buyers.`,
             Icon: Target,
           },
           {
-            title: 'Vision',
-            text:
-              'To become the leading AI powered real estate automation platform in Africa, building a future where every property transaction is effortless, transparent, and data driven.',
+            title: 'Our Vision',
+            text: `Equip modern Nigerian brokerages and property investors with trusted market intelligence, instant multi-currency valuation, and automated closing workflows.`,
             Icon: Award,
           },
         ].map(({ title, text, Icon }) => (
-          <motion.div
-            key={title}
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true }}
-            whileHover={{ scale: 1.02 }}
-            className="glass-card p-6"
-          >
-            <div className="flex items-center gap-2">
-              <Icon className="text-emerald-400" size={18} />
-              <div className="font-medium">{title}</div>
+          <div key={title} className="surface-card p-6 sm:p-7 space-y-3">
+            <div className="inline-flex items-center gap-2 text-[var(--accent)] font-bold">
+              <Icon size={18} />
+              <h2 className="text-lg text-[var(--text)]">{title}</h2>
             </div>
-            <p className="text-white/80 text-sm mt-3">{text}</p>
-          </motion.div>
+            <p className="text-[var(--text-secondary)] text-sm leading-relaxed">{text}</p>
+          </div>
         ))}
       </section>
 
-      {/* Why Choose Us */}
-      <section className="max-w-6xl mx-auto px-6 py-10">
-        <motion.h3 variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="text-2xl font-semibold mb-6">
-          Why Choose Us
-        </motion.h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Platform Pillars */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+            Platform Architecture
+          </h2>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Three Integrated Portals
+          </span>
+        </div>
+        <motion.div
+          variants={prefersReducedMotion ? undefined : staggerContainer}
+          initial={prefersReducedMotion ? false : 'hidden'}
+          whileInView="show"
+          viewport={{ once: true }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
           {[
-            { title: 'AI-Powered Marketing', text: 'Instantly generate and publish compelling property ads.', Icon: Brain },
-            { title: 'Smart Client Management', text: 'Organize leads, track engagement, and close deals efficiently.', Icon: Users },
-            { title: '24/7 AI Chat Assistant', text: 'Engage clients anytime through intelligent chat experiences.', Icon: Sparkles },
-            { title: 'Data-Driven Insights', text: 'Access real-time analytics and predictive reports.', Icon: LineChart },
-            { title: 'Document Automation', text: 'Generate contracts, proposals, and property reports in seconds.', Icon: FileText },
-            { title: 'Modern Portfolio', text: 'Showcase premium buildings and land with elegance.', Icon: Building2 },
-          ].map(({ title, text, Icon }) => (
-            <motion.div key={title} whileHover={{ y: -4 }} className="glass-card p-6">
-              <div className="flex items-center gap-2">
-                <Icon className="text-emerald-400" size={18} />
-                <div className="font-medium">{title}</div>
+            { step: '01', title: 'Automated Listing Copy', text: 'Draft polished campaign assets tailored to Lagos and Abuja investor audiences.', Icon: Brain },
+            { step: '02', title: 'Lead & Viewing Pipeline', text: 'Coordinate buyer inquiries, schedule physical or virtual inspections, and assign advisors.', Icon: Users },
+            { step: '03', title: `24/7 ${AI_ASSISTANT_NAME}`, text: 'Respond instantaneously to buyer specifications across budgets and districts.', Icon: Bot },
+            { step: '04', title: 'Corridor Telemetry', text: 'Track demand trends, inquiry velocity, and closing metrics in real time.', Icon: LineChart },
+            { step: '05', title: 'Contracts & E-Signatures', text: 'Prepare tenancy agreements, purchase deeds, redlines, and digital signatures.', Icon: FileText },
+            { step: '06', title: 'Diaspora Currency Engine', text: 'Switch smoothly between NGN (₦), USD ($), and GBP (£) equivalents.', Icon: Building2 },
+          ].map(({ step, title, text, Icon }) => (
+            <motion.div
+              key={title}
+              variants={prefersReducedMotion ? undefined : fadeSlideUp}
+              className="surface-card p-6 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+                  <Icon size={18} />
+                </div>
+                <span className="font-display text-2xl font-extrabold text-[var(--text-muted)]/40">
+                  {step}
+                </span>
               </div>
-              <p className="text-white/80 text-sm mt-3">{text}</p>
+              <h3 className="font-bold text-[var(--text)]">{title}</h3>
+              <p className="text-[var(--text-muted)] text-sm mt-2 leading-relaxed">{text}</p>
             </motion.div>
           ))}
-        </div>
-      </section>
-
-      {/* Powered By */}
-      <section className="max-w-6xl mx-auto px-6 py-10 text-center">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="inline-flex items-center gap-2 glass-card px-4 py-3">
-          <ShieldCheck className="text-emerald-400" size={18} />
-          <div>
-            <div className="font-medium">Powered by ColAI</div>
-            <div className="text-white/70 text-sm">ColAI helps industries adopt AI to enhance performance, efficiency, and growth.</div>
-          </div>
         </motion.div>
       </section>
 
       {/* Core Values */}
-      <section className="max-w-6xl mx-auto px-6 py-10">
-        <motion.h3 variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="text-2xl font-semibold mb-6">
-          Our Core Values
-        </motion.h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { title: 'Innovation', Icon: Sparkles },
-            { title: 'Integrity', Icon: ShieldCheck },
-            { title: 'Excellence', Icon: Award },
-            { title: 'Impact', Icon: Target },
-          ].map(({ title, Icon }, i) => (
-            <motion.div key={title} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="glass-card p-4 text-center">
-              <motion.div animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }} className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10">
-                <Icon className="text-emerald-400" size={18} />
-              </motion.div>
-              <div className="mt-2 text-sm font-medium">{title}</div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="max-w-6xl mx-auto px-6 py-12 text-center">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-8">
-          <div className="text-lg font-medium">Experience the smarter way to buy, sell, and manage properties.</div>
-          <div className="mt-6 flex items-center justify-center gap-4">
-            <Link to="/properties" className="btn-primary">Explore Properties</Link>
-            <Link to="/chat" className="btn-outline">Chat with AI</Link>
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { title: 'Precision', Icon: Cpu },
+          { title: 'Verification', Icon: ShieldCheck },
+          { title: 'Speed', Icon: Award },
+          { title: 'Scale', Icon: Target },
+        ].map(({ title, Icon }) => (
+          <div key={title} className="surface-card p-5 text-center">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--ai-accent-soft)] text-[var(--ai-accent)] mb-2">
+              <Icon size={18} />
+            </div>
+            <div className="text-sm font-bold text-[var(--text)]">{title}</div>
           </div>
-        </motion.div>
+        ))}
       </section>
     </div>
   )

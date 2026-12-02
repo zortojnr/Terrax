@@ -1,29 +1,39 @@
-import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
-import { MapPin, Phone, Mail, Clock, Bot, Headset, Linkedin, Instagram, Twitter, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-}
+import { motion, useReducedMotion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import { MapPin, Phone, Mail, Clock, Bot, Headset, Send, Globe } from 'lucide-react'
+import {
+  PRODUCT_NAME,
+  AI_ASSISTANT_NAME,
+  COMPANY_NAME,
+  COMPANY_ADDRESS,
+  COMPANY_PHONES,
+  COMPANY_EMAILS,
+  COVERAGE_HUBS,
+} from '../../shared/config'
+import toast from 'react-hot-toast'
 
 export default function ClientContact() {
+  const prefersReducedMotion = useReducedMotion()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [success, setSuccess] = useState(false)
-  const [errors, setErrors] = useState<{ [k: string]: string }>({})
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   const validate = () => {
-    const errs: { [k: string]: string } = {}
+    const errs: Record<string, string> = {}
     if (!name.trim()) errs.name = 'Name is required'
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Valid email is required'
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errs.email = 'Valid email is required'
+    }
     if (!phone.trim()) errs.phone = 'Phone is required'
     if (!subject.trim()) errs.subject = 'Subject is required'
-    if (!message.trim()) errs.message = 'Message is required'
+    if (!message.trim() || message.trim().length < 10) {
+      errs.message = 'Please enter at least 10 characters'
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -32,163 +42,183 @@ export default function ClientContact() {
     e.preventDefault()
     if (!validate()) return
     setSuccess(true)
-    setName(''); setEmail(''); setPhone(''); setSubject(''); setMessage('')
-    setTimeout(() => setSuccess(false), 4000)
+    toast.success('Message sent! Our Nigeria advisory desk will respond shortly.')
+    setName('')
+    setEmail('')
+    setPhone('')
+    setSubject('')
+    setMessage('')
+    setTimeout(() => setSuccess(false), 5000)
   }
 
   return (
-    <div className="relative">
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2 }}
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              'radial-gradient(900px 300px at 10% 20%, rgba(16,185,129,0.18), transparent), radial-gradient(700px 280px at 80% 30%, rgba(255,215,0,0.12), transparent)'
-          }}
-        />
-        {/* AI network glow */}
-        <div className="absolute inset-0 -z-10 pointer-events-none">
-          {[...Array(16)].map((_, i) => (
-            <motion.span
-              key={i}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0.15, 0.35, 0.15], y: [0, -8, 0] }}
-              transition={{ duration: 3 + (i % 5), repeat: Infinity, delay: i * 0.15 }}
-              className="absolute w-1.5 h-1.5 rounded-full"
-              style={{
-                left: `${(i * 59) % 100}%`,
-                top: `${(i * 37) % 100}%`,
-                background: i % 2 === 0 ? 'rgba(16,185,129,0.6)' : 'rgba(255,215,0,0.5)',
-                filter: 'blur(1.5px)'
-              }}
-            />
-          ))}
+    <div className="py-6 sm:py-10 space-y-10">
+      {/* Header Banner */}
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="rounded-[2rem] bg-[#181715] text-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+      >
+        <div className="space-y-3 max-w-2xl">
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+            Lagos & Abuja Advisory
+          </div>
+          <h1 className="font-display text-4xl sm:text-6xl font-extrabold uppercase tracking-tight">
+            Connect With {PRODUCT_NAME}
+          </h1>
+          <p className="text-sm sm:text-base text-white/75 leading-relaxed">
+            Book an executive inspection across Ikoyi, Lekki, Victoria Island, or Maitama, or discuss bespoke portfolio advisory.
+          </p>
         </div>
-        <div className="max-w-6xl mx-auto px-6 pt-24 pb-12 text-center">
-          <motion.h1 variants={fadeUp} initial="hidden" animate="show" className="text-4xl md:text-6xl font-bold tracking-tight">
-            Get in Touch
-          </motion.h1>
-          <motion.p variants={fadeUp} initial="hidden" animate="show" className="mt-4 text-muted text-lg">
-            We are here to help you make smarter property decisions, connect with Homekey Global Investment Ltd today.
-          </motion.p>
-        </div>
-      </section>
+        <Link to="/chat" className="btn-primary text-sm px-6 shrink-0 self-start lg:self-end">
+          <Bot size={16} /> Chat With {AI_ASSISTANT_NAME}
+        </Link>
+      </motion.section>
 
-      {/* Contact Info + Form */}
-      <section className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Info cards */}
-        <div className="space-y-4">
-          {[{
-            title: 'Address', icon: MapPin, lines: ['Homekey Global Investment Ltd', '45 Smart Estate Avenue, Yola, Adamawa State, Nigeria']
-          }, {
-            title: 'Phone', icon: Phone, lines: ['+234 906 640 9957', '+234 703 854 1337', '+234 810 033 3629']
-          }, {
-            title: 'Email', icon: Mail, lines: ['info@realestatepro.ai', 'thecolai92@gmail.com']
-          }, {
-            title: 'Hours', icon: Clock, lines: ['Monday to Saturday: 8:00 AM to 6:00 PM']
-          }].map(({ title, icon: Icon, lines }) => (
-            <motion.div key={title} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} whileHover={{ scale: 1.02 }} className="glass-card p-5">
-              <div className="flex items-center gap-2">
-                <Icon className="text-emerald-400" size={18} />
-                <div className="font-medium">{title}</div>
+      {/* Info + Form */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          {[
+            { title: 'Head Office', icon: MapPin, lines: [COMPANY_NAME, COMPANY_ADDRESS] },
+            { title: 'Direct Phone (WAT)', icon: Phone, lines: COMPANY_PHONES },
+            { title: 'Advisory Email', icon: Mail, lines: COMPANY_EMAILS },
+            { title: 'Operating Hours', icon: Clock, lines: ['Monday – Saturday: 8:00 AM – 6:00 PM WAT'] },
+          ].map(({ title, icon: Icon, lines }) => (
+            <div key={title} className="surface-card p-5">
+              <div className="flex items-center gap-2 font-bold text-[var(--text)]">
+                <Icon size={17} className="text-[var(--accent)]" />
+                <span>{title}</span>
               </div>
-              <div className="mt-2 text-white/80 text-sm space-y-1">
-                {lines.map((l) => <div key={l}>{l}</div>)}
+              <div className="mt-2 space-y-1 text-sm text-[var(--text-muted)]">
+                {lines.map((line) => (
+                  <div key={line}>{line}</div>
+                ))}
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 
-        {/* Form */}
-        <motion.form onSubmit={onSubmit} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-6 space-y-4">
-          <div className="text-xl font-semibold">Send us a message</div>
+        <form onSubmit={onSubmit} className="lg:col-span-7 surface-card p-6 sm:p-8 space-y-4" noValidate>
+          <h2 className="text-xl font-bold text-[var(--text)]">Send an Advisory Inquiry</h2>
+
           {success && (
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-emerald-400 text-sm">
-              ✅ Thank you for reaching out! Our team will contact you shortly.
-            </motion.div>
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-3.5 rounded-xl bg-[var(--ai-accent-soft)] border border-[var(--ai-accent)]/30 text-[var(--ai-accent)] text-sm font-medium"
+            >
+              Thank you for reaching out. Our team will get back to you shortly.
+            </div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Name" />
-              {errors.name && <div className="text-red-400 text-xs mt-1">{errors.name}</div>}
+              <label htmlFor="contact-name" className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                Full Name *
+              </label>
+              <input
+                id="contact-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your full name"
+                className="w-full h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
+              />
+              {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
             </div>
+
             <div>
-              <input value={email} onChange={(e) => setEmail(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Email" />
-              {errors.email && <div className="text-red-400 text-xs mt-1">{errors.email}</div>}
+              <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                Email Address *
+              </label>
+              <input
+                id="contact-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@domain.ng"
+                className="w-full h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
+              />
+              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
             </div>
+
             <div>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Phone" />
-              {errors.phone && <div className="text-red-400 text-xs mt-1">{errors.phone}</div>}
+              <label htmlFor="contact-phone" className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                Phone Number *
+              </label>
+              <input
+                id="contact-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+234 800 000 0000"
+                className="w-full h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
+              />
+              {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
             </div>
+
             <div>
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Subject" />
-              {errors.subject && <div className="text-red-400 text-xs mt-1">{errors.subject}</div>}
+              <label htmlFor="contact-subject" className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                Subject *
+              </label>
+              <input
+                id="contact-subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Private inspection / Investment brief"
+                className="w-full h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)]"
+              />
+              {errors.subject && <p className="text-red-500 text-xs mt-1">{errors.subject}</p>}
             </div>
           </div>
+
           <div>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Message" />
-            {errors.message && <div className="text-red-400 text-xs mt-1">{errors.message}</div>}
+            <label htmlFor="contact-message" className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+              Message *
+            </label>
+            <textarea
+              id="contact-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={5}
+              placeholder="Tell us your preferred Lagos or Abuja district and budget..."
+              className="w-full p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-color)] resize-none"
+            />
+            {errors.message && <p className="text-red-500 text-xs mt-1">{errors.message}</p>}
           </div>
+
           <div className="flex justify-end">
-            <button type="submit" className="btn-primary px-4 py-2 hover:shadow-[0_0_20px_rgba(16,185,129,0.35)] transition">Send Message</button>
+            <button type="submit" className="btn-primary text-sm px-6">
+              <Send size={15} />
+              Send Message
+            </button>
           </div>
-        </motion.form>
+        </form>
       </section>
 
-      {/* Map */}
-      <section className="max-w-6xl mx-auto px-6 pb-10">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card overflow-hidden">
-          <iframe
-            title="HomeKey Global Investment Location"
-            src="https://www.google.com/maps?q=46+Gimba+Road+Opposite+State+Low+Cost+Jimeta%2FYola%2C+Adamawa+State&output=embed"
-            className="w-full h-72 rounded-xl"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </motion.div>
-      </section>
-
-      {/* Support & Chat */}
-      <section className="max-w-6xl mx-auto px-6 pb-10">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div>
-            <div className="text-lg font-medium">Need quick help?</div>
-            <div className="text-white/70 text-sm">Chat instantly with our AI Assistant or connect with a live agent.</div>
+      {/* Regional Hubs */}
+      <section className="surface-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+            <Globe size={14} /> Active Nigerian Coverage
           </div>
-          <div className="flex items-center gap-3">
-            <Link to="/chat" className="btn-primary inline-flex items-center gap-2">
-              <Bot size={16} /> Chat with AI
-            </Link>
-            <a href="mailto:info@realestatepro.ai?subject=Customer%20Support" className="btn-outline inline-flex items-center gap-2">
-              <Headset size={16} /> Customer Support
-            </a>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {COVERAGE_HUBS.map((hub) => (
+              <span
+                key={hub}
+                className="px-3 py-1 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium text-[var(--text)]"
+              >
+                {hub}
+              </span>
+            ))}
           </div>
-        </motion.div>
-      </section>
-
-      {/* Social */}
-      <section className="max-w-6xl mx-auto px-6 pb-10 text-center">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="flex items-center justify-center gap-6">
-          <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-emerald-400 transition"><Linkedin /></a>
-          <a href="https://www.instagram.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-emerald-400 transition"><Instagram /></a>
-          <a href="https://wa.me/2349066409957" target="_blank" rel="noreferrer" className="text-white/70 hover:text-emerald-400 transition"><MessageCircle /></a>
-          <a href="https://twitter.com" target="_blank" rel="noreferrer" className="text-white/70 hover:text-emerald-400 transition"><Twitter /></a>
-        </motion.div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="max-w-6xl mx-auto px-6 pb-16 text-center">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-8">
-          <div className="text-lg font-medium">Let’s build your smart real estate future together.</div>
-          <div className="mt-6 flex items-center justify-center gap-4">
-            <Link to="/properties" className="btn-primary">Explore Properties</Link>
-            <Link to="/about" className="btn-outline">About Us</Link>
-          </div>
-        </motion.div>
+        </div>
+        <a
+          href={`mailto:${COMPANY_EMAILS[0]}?subject=${encodeURIComponent(`${PRODUCT_NAME} Support`)}`}
+          rel="noopener noreferrer"
+          className="btn-outline text-sm shrink-0"
+        >
+          <Headset size={16} /> Email Advisory
+        </a>
       </section>
     </div>
   )

@@ -110,7 +110,7 @@ const NewDocument: React.FC = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<Record<string, string>>({});
   const [generatedContent, setGeneratedContent] = useState<string>('');
 
   // Animation variants with top-to-bottom direction
@@ -164,7 +164,7 @@ const NewDocument: React.FC = () => {
     handleNext();
   };
 
-  const handleFieldChange = (fieldName: string, value: any) => {
+  const handleFieldChange = (fieldName: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [fieldName]: value
@@ -527,7 +527,7 @@ const NewDocument: React.FC = () => {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center space-x-4">
             <motion.button
-              onClick={() => navigate('/agent/documents')}
+              onClick={() => void navigate('/agent/documents')}
               className="p-2 text-gray-500 hover:bg-white hover:text-gray-700 rounded-xl transition-colors"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}

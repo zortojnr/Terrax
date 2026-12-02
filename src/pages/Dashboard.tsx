@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   ResponsiveContainer,
   LineChart,
@@ -17,9 +17,11 @@ import {
   Legend,
 } from 'recharts'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Download, RefreshCcw, Bot, Sparkles } from 'lucide-react'
+import { CalendarDays, Download, RefreshCcw, Bot, Cpu } from 'lucide-react'
 import { formatNumber } from '../utils/format'
-import { 
+import { useCurrency } from '../contexts/CurrencyContext'
+import { PRODUCT_NAME } from '../shared/config'
+import {
   getSummary,
   getCharts,
   getAiInsights,
@@ -36,40 +38,26 @@ import type {
   RecentProperty,
 } from '../services/analyticsApi'
 
-function useClock() {
-  const [now, setNow] = useState(new Date())
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  return now
-}
-
 function CountUp({ value }: { value: number }) {
   const [display, setDisplay] = useState(0)
   useEffect(() => {
-    let start = 0
-    const duration = 600
+    const duration = 500
     const startTime = performance.now()
+    let raf = 0
     const step = (t: number) => {
       const p = Math.min(1, (t - startTime) / duration)
       const eased = 1 - Math.pow(1 - p, 3)
-      setDisplay(Math.round(start + (value - start) * eased))
-      if (p < 1) requestAnimationFrame(step)
+      setDisplay(Math.round(value * eased))
+      if (p < 1) raf = requestAnimationFrame(step)
     }
-    const raf = requestAnimationFrame(step)
+    raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [value])
-  return <span>{display.toLocaleString('en-NG')}</span>
-}
-
-const cardVariant = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+  return <span>{display.toLocaleString('en-US')}</span>
 }
 
 export default function Dashboard() {
-  const now = useClock()
+  const { formatPrice, currencyMeta } = useCurrency()
   const [range, setRange] = useState<DateRange>('30d')
   const [summary, setSummary] = useState<Summary | null>(null)
   const [charts, setCharts] = useState<ChartsData | null>(null)
@@ -102,12 +90,8 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    fetchAll(range)
+    void fetchAll(range)
   }, [range])
-
-  const refresh = async () => {
-    await fetchAll(range)
-  }
 
   const regenInsights = async () => {
     setLoadingInsights(true)
@@ -117,163 +101,184 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    regenInsights()
+    void regenInsights()
   }, [])
 
-  const dateStr = useMemo(() => {
-    const d = now
-    return d.toLocaleString()
-  }, [now])
-
-  const pieColors = ['#10B981', '#F59E0B', '#22D3EE']
+  const pieColors = ['#0f9d7a', '#ee6338', '#d4a64a']
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold text-emerald-200">Admin Dashboard</h1>
-          <p className="text-slate-300">Overview of Real Estate Pro platform activity and performance.</p>
-          <div className="mt-2 inline-flex items-center gap-2 text-sm text-white/70">
-            <CalendarDays size={16} className="text-emerald-400" />
-            <span>{dateStr}</span>
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ai-accent)] mb-1">
+            <Cpu size={13} /> {PRODUCT_NAME} Intelligence Suite
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+            Admin Overview
+          </h1>
+          <div className="mt-1 inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            <CalendarDays size={14} className="text-[var(--accent)]" />
+            <span>{PRODUCT_NAME} Executive Telemetry · {currencyMeta.label}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={refresh} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30">
-            <RefreshCcw size={16} /> Refresh Data
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/" className="btn-outline text-xs px-4 py-2 min-h-[38px]">
+            Client Site
+          </Link>
+          <button
+            type="button"
+            onClick={() => void fetchAll(range)}
+            className="btn-outline text-xs px-4 py-2 min-h-[38px] cursor-pointer"
+          >
+            <RefreshCcw size={14} /> Refresh
           </button>
-          <button onClick={() => exportAnalyticsAsPdf()} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-yellow-400/30 bg-yellow-500/10 text-yellow-200 hover:bg-yellow-500/20">
-            <Download size={16} /> Export Report (PDF)
+          <button
+            type="button"
+            onClick={() => void exportAnalyticsAsPdf()}
+            className="btn-primary text-xs px-4 py-2 min-h-[38px]"
+          >
+            <Download size={14} /> Export PDF
           </button>
         </div>
       </div>
 
-      {/* Loading / Error States */}
       {isLoading && (
-        <div className="rounded-2xl border border-white/10 bg-black/30 p-4 text-white/80">Loading dashboard data…</div>
+        <div className="surface-card p-4 text-sm text-[var(--text-muted)]">Refreshing metrics...</div>
       )}
       {error && (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">{error}</div>
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-500">{error}</div>
       )}
 
-      {/* Powered by badge and quick link */}
-      <div className="flex items-center justify-between">
-        <div className="text-xs px-2 py-1 rounded-lg border border-white/10 bg-black/30 text-white/70">Powered by ColAI</div>
-        <Link to="/" className="btn-outline">Go to Client Site</Link>
-      </div>
-
-      {/* Summary Cards */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-emerald-500/30 bg-black/25 backdrop-blur-md p-5 shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20">
-          <div className="text-sm text-white/80">🏠 Total Properties Listed</div>
-          <div className="mt-2 text-[clamp(1.5rem,6vw,2rem)] sm:text-3xl leading-tight tracking-tight tabular-nums font-semibold text-emerald-200">{summary ? <CountUp value={summary.totalProperties} /> : '—'}</div>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface-card p-5">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">Total Properties Listed</div>
+          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--text)]">
+            {summary ? <CountUp value={summary.totalProperties} /> : '—'}
+          </div>
         </motion.div>
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-emerald-500/30 bg-black/25 backdrop-blur-md p-5 shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20">
-          <div className="text-sm text-white/80">👥 Active Users (Agents + Clients)</div>
-          <div className="mt-2 text-[clamp(1.5rem,6vw,2rem)] sm:text-3xl leading-tight tracking-tight tabular-nums font-semibold text-emerald-200">{summary ? <CountUp value={summary.activeUsers} /> : '—'}</div>
+
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface-card p-5">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">Active Platform Users</div>
+          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--text)]">
+            {summary ? <CountUp value={summary.activeUsers} /> : '—'}
+          </div>
         </motion.div>
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-yellow-500/40 bg-black/25 backdrop-blur-md p-5 shadow-lg shadow-yellow-500/10 hover:shadow-yellow-500/20">
-          <div className="text-sm text-white/80">💰 Revenue (₦)</div>
-          <div className="mt-2 text-[clamp(1.5rem,6vw,2rem)] sm:text-3xl leading-tight tracking-tight tabular-nums font-semibold text-yellow-200 overflow-hidden">{summary ? formatNumber(summary.revenueNaira, { locale: 'en-NG' }) : '—'}</div>
+
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface-card p-5">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">
+            Revenue ({currencyMeta.code})
+          </div>
+          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--accent)]">
+            {summary ? formatPrice(summary.revenueNaira, { compact: true }) : '—'}
+          </div>
         </motion.div>
-        <motion.div variants={cardVariant} initial="hidden" animate="show" className="rounded-2xl border border-emerald-500/30 bg-black/25 backdrop-blur-md p-5 shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20">
-          <div className="text-sm text-white/80">📊 New Deals This Month</div>
-          <div className="mt-2 text-[clamp(1.5rem,6vw,2rem)] sm:text-3xl leading-tight tracking-tight tabular-nums font-semibold text-emerald-200">{summary ? <CountUp value={summary.newDealsThisMonth} /> : '—'}</div>
+
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface-card p-5">
+          <div className="text-xs font-semibold text-[var(--text-muted)]">Closed Deals</div>
+          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tabular-nums text-[var(--ai-accent)]">
+            {summary ? <CountUp value={summary.newDealsThisMonth} /> : '—'}
+          </div>
         </motion.div>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-2">
-        {(['7d','30d','year'] as DateRange[]).map((r) => (
-          <button key={r} onClick={() => setRange(r)} className={`px-3 py-2 rounded-xl text-sm ${range === r ? 'bg-emerald-500/30 text-emerald-200' : 'bg-black/30 text-slate-300 border border-white/10'}`}>{r === '7d' ? '7 Days' : r === '30d' ? '30 Days' : 'This Year'}</button>
+      {/* Range Filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(['7d', '30d', 'year'] as DateRange[]).map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => setRange(r)}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              range === r
+                ? 'bg-[var(--accent)] text-white'
+                : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            {r === '7d' ? '7 Days' : r === '30d' ? '30 Days' : 'This Year'}
+          </button>
         ))}
       </div>
 
-      {/* Charts Grid */}
+      {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Revenue Trend */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-2">
-            <div className="font-medium">Revenue Trend</div>
-            <div className="text-sm text-white/60">by month</div>
+        <div className="surface-card p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-[var(--text)]">Revenue Trend</h2>
+            <span className="text-xs text-[var(--text-muted)]">Monthly trajectory</span>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={charts?.revenueMonthly || []}>
-                <XAxis dataKey="month" stroke="#ffffff60" />
-                <YAxis stroke="#ffffff60" />
-                <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
-                <Line type="monotone" dataKey="value" stroke="#10B981" strokeWidth={3} dot={false} />
+                <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={12} />
+                <YAxis stroke="var(--text-muted)" fontSize={12} />
+                <Tooltip />
+                <Line type="monotone" dataKey="value" stroke="#ee6338" strokeWidth={3} dot={false} />
                 <Legend />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Property Listings Growth */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-2">
-            <div className="font-medium">Property Listings Growth</div>
-            <div className="text-sm text-white/60">monthly additions</div>
+        <div className="surface-card p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-[var(--text)]">Property Listings Growth</h2>
+            <span className="text-xs text-[var(--text-muted)]">Monthly additions</span>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={charts?.listingsMonthly || []}>
-                <XAxis dataKey="month" stroke="#ffffff60" />
-                <YAxis stroke="#ffffff60" />
-                <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
-                <Bar dataKey="count" fill="#10B981" />
+                <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={12} />
+                <YAxis stroke="var(--text-muted)" fontSize={12} />
+                <Tooltip />
+                <Bar dataKey="count" fill="#0f9d7a" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* User Growth */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-2">
-            <div className="font-medium">User Growth</div>
-            <div className="text-sm text-white/60">agents + clients</div>
+        <div className="surface-card p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-[var(--text)]">User Growth</h2>
+            <span className="text-xs text-[var(--text-muted)]">Advisors + Clients</span>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={charts?.userGrowth || []}>
-                <defs>
-                  <linearGradient id="gAgents" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.6}/>
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="gClients" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.6}/>
-                    <stop offset="95%" stopColor="#F59E0B" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="month" stroke="#ffffff60" />
-                <YAxis stroke="#ffffff60" />
-                <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
-                <Area type="monotone" dataKey="agents" stroke="#10B981" fillOpacity={1} fill="url(#gAgents)" />
-                <Area type="monotone" dataKey="clients" stroke="#F59E0B" fillOpacity={1} fill="url(#gClients)" />
+                <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={12} />
+                <YAxis stroke="var(--text-muted)" fontSize={12} />
+                <Tooltip />
+                <Area type="monotone" dataKey="agents" stroke="#0f9d7a" fill="#0f9d7a33" />
+                <Area type="monotone" dataKey="clients" stroke="#ee6338" fill="#ee633833" />
                 <Legend />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Engagement Funnel */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-2">
-            <div className="font-medium">Engagement Funnel</div>
-            <div className="text-sm text-white/60">Leads → Clients → Closed</div>
+        <div className="surface-card p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-[var(--text)]">Engagement Funnel</h2>
+            <span className="text-xs text-[var(--text-muted)]">Leads → Clients → Closed</span>
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={charts?.engagement || []} dataKey="value" nameKey="stage" cx="50%" cy="50%" innerRadius={60} outerRadius={90}>
+                <Pie
+                  data={charts?.engagement || []}
+                  dataKey="value"
+                  nameKey="stage"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={55}
+                  outerRadius={85}
+                >
                   {(charts?.engagement || []).map((entry, i) => (
-                    <Cell key={`slice-${entry.stage}`} fill={pieColors[i % pieColors.length]} />
+                    <Cell key={entry.stage} fill={pieColors[i % pieColors.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
+                <Tooltip />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -282,96 +287,87 @@ export default function Dashboard() {
       </div>
 
       {/* AI Insights */}
-      <div className="glass-card p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Bot size={18} className="text-emerald-400" />
-            <div className="font-medium">AI Insights (Powered by ColAI)</div>
+      <div className="surface-card p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-bold text-[var(--text)]">
+            <Bot size={18} className="text-[var(--ai-accent)]" />
+            <span>AI Executive Insights</span>
           </div>
-          <button onClick={regenInsights} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-black/30 border border-white/10 text-slate-200 hover:bg-black/40">
-            <Sparkles size={16} /> Regenerate Insights
+          <button
+            type="button"
+            onClick={() => void regenInsights()}
+            className="btn-outline text-xs px-4 py-2 min-h-[36px]"
+          >
+            <Cpu size={14} /> Regenerate Insights
           </button>
         </div>
-        <div className="mt-3 space-y-2">
-          <AnimatePresence>
-            {loadingInsights && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm text-white/70">
-                Generating insights...
-              </motion.div>
-            )}
-          </AnimatePresence>
-          {insights.map((i) => (
-            <div key={i.id} className="text-white/80 text-sm">• {i.text}</div>
-          ))}
-        </div>
+        {loadingInsights ? (
+          <div className="text-xs text-[var(--text-muted)]">Analyzing portfolio trends...</div>
+        ) : (
+          <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
+            {insights.map((i) => (
+              <li key={i.id}>• {i.text}</li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Tables */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Top Agents */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="font-medium">Top Performing Agents</div>
-          </div>
+        <div className="surface-card p-5 sm:p-6">
+          <h2 className="font-bold text-[var(--text)] mb-3">Top Performing Advisors</h2>
           <div className="overflow-x-auto">
-            <table className="min-w-full">
+            <table className="min-w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-300">
-                  <th className="p-3">Agent Name</th>
-                  <th className="p-3">Properties Sold</th>
-                  <th className="p-3">Revenue (₦)</th>
-                  <th className="p-3">Conversion Rate</th>
-                  <th className="p-3">Status</th>
+                <tr className="text-left text-xs uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
+                  <th className="p-3">Advisor</th>
+                  <th className="p-3">Sold</th>
+                  <th className="p-3">Revenue</th>
+                  <th className="p-3">Conv.</th>
                 </tr>
               </thead>
               <tbody>
-                {agents.map((a, idx) => (
-                  <motion.tr key={a.name + idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileHover={{ backgroundColor: 'rgba(16,185,129,0.08)' }} className="border-t border-white/10">
-                    <td className="p-3 text-slate-200">{a.name}</td>
-                    <td className="p-3 text-slate-300">{a.propertiesSold}</td>
-                    <td className="p-3 text-slate-300">₦{a.revenue.toLocaleString('en-NG')}</td>
-                    <td className="p-3 text-slate-300">{a.conversionRate}%</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-1 rounded-lg text-xs ${a.status === 'Active' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-slate-700/30 text-slate-300 border border-slate-500/30'}`}>{a.status}</span>
+                {agents.map((a) => (
+                  <tr key={a.name} className="border-t border-[var(--border)]">
+                    <td className="p-3 font-semibold text-[var(--text)] whitespace-nowrap">{a.name}</td>
+                    <td className="p-3 text-[var(--text-muted)] tabular-nums">{formatNumber(a.propertiesSold)}</td>
+                    <td className="p-3 text-[var(--text)] font-semibold tabular-nums whitespace-nowrap">
+                      {formatPrice(a.revenue, { compact: true })}
                     </td>
-                  </motion.tr>
+                    <td className="p-3 text-[var(--ai-accent)] font-bold tabular-nums">{a.conversionRate}%</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* Recent Properties */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="font-medium">Recently Added Properties</div>
-          </div>
+        <div className="surface-card p-5 sm:p-6">
+          <h2 className="font-bold text-[var(--text)] mb-3">Recently Added Properties</h2>
           <div className="overflow-x-auto">
-            <table className="min-w-full">
+            <table className="min-w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-300">
+                <tr className="text-left text-xs uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
                   <th className="p-3">Property</th>
                   <th className="p-3">Location</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Price (₦)</th>
+                  <th className="p-3">Price</th>
                   <th className="p-3">Status</th>
-                  <th className="p-3">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {recentProps.map((p) => (
-                  <motion.tr key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileHover={{ backgroundColor: 'rgba(16,185,129,0.08)' }} className="border-t border-white/10">
-                    <td className="p-3 text-slate-200">{p.property}</td>
-                    <td className="p-3 text-slate-300">{p.location}</td>
-                    <td className="p-3 text-slate-300">{p.type}</td>
-                    <td className="p-3 text-slate-300">₦{p.price.toLocaleString('en-NG')}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-1 rounded-lg text-xs ${p.status === 'Available' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : p.status === 'Sold' ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/30' : 'bg-slate-700/30 text-slate-300 border border-slate-500/30'}`}>{p.status}</span>
+                  <tr key={p.id} className="border-t border-[var(--border)]">
+                    <td className="p-3 font-semibold text-[var(--text)] whitespace-nowrap">{p.property}</td>
+                    <td className="p-3 text-[var(--text-muted)] whitespace-nowrap">{p.location}</td>
+                    <td className="p-3 text-[var(--text)] font-semibold tabular-nums whitespace-nowrap">
+                      {formatPrice(p.price, { compact: true })}
                     </td>
                     <td className="p-3">
-                      <Link to="/properties" className="px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-slate-200 hover:bg-black/40">View Property</Link>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface-muted)] border border-[var(--border)] text-[var(--text)]">
+                        {p.status}
+                      </span>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
               </tbody>
             </table>

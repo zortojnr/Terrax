@@ -1,221 +1,256 @@
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { useState } from 'react'
-import { Bot, Search, FileText, Home, Headset, Settings, Briefcase, Mail, Phone, ChevronDown } from 'lucide-react'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-}
+import {
+  Bot,
+  Search,
+  FileText,
+  Home,
+  Headset,
+  Settings,
+  Briefcase,
+  Mail,
+  Phone,
+  ChevronDown,
+} from 'lucide-react'
+import {
+  PRODUCT_NAME,
+  AI_ASSISTANT_NAME,
+  COMPANY_EMAILS,
+  COMPANY_PHONES,
+  COVERAGE_HUBS,
+} from '../../shared/config'
+import toast from 'react-hot-toast'
 
 type FAQ = { q: string; a: string }
 
 const faqs: FAQ[] = [
-  { q: 'How does AI automate property marketing?', a: 'Our platform automatically generates and publishes optimized ads using AI to improve listing performance and save time.' },
-  { q: 'Can I chat directly with agents?', a: 'Yes. You can chat with assigned agents or our AI chatbot 24/7 for instant updates.' },
-  { q: 'Is my data secure?', a: 'Absolutely. We use encryption, secure authentication, and strict access controls to protect your information.' },
-  { q: 'Can I book property viewings online?', a: 'Yes. Schedule viewings directly from your client dashboard in a few clicks.' },
-  { q: 'What if I forget my password?', a: 'Go to the Login page and click “Forgot Password” to reset it instantly.' },
-  { q: 'Do you support virtual tours?', a: 'Yes. We can enable 3D/virtual tours for eligible listings upon request.' },
-  { q: 'How do I filter properties by location?', a: 'Use the search bar and filters on the Properties page to narrow results by area and budget.' },
-  { q: 'Can I manage documents digitally?', a: 'Yes. Generate, store, and share documents securely within the platform.' },
-  { q: 'Do you offer business partnerships?', a: 'We welcome partnerships. Reach out via email or the Contact page to begin.' },
-  { q: 'Is there live support?', a: 'Live chat is available Monday–Saturday, 8:00 AM – 6:00 PM.' },
-  { q: 'How do I update my account details?', a: 'Open Account & Settings to update profile, password, and notifications.' },
-  { q: 'Which locations are covered?', a: 'We actively list properties across Adamawa State including Yola, Jimeta, and Bachure.' },
+  {
+    q: 'Are listings verified with C of O or Governor’s Consent?',
+    a: `Yes. Every flagship residence across Lagos and Abuja listed on ${PRODUCT_NAME} undergoes title documentation review prior to publication.`,
+  },
+  {
+    q: 'How do NGN, USD, and GBP equivalents work?',
+    a: 'Use the currency toggle in the navigation bar at any time to switch property prices cleanly across Nigerian Naira (₦), US Dollars ($), and British Pounds (£).',
+  },
+  {
+    q: 'Can diaspora buyers book remote virtual inspections?',
+    a: 'Yes. Select Schedule Viewing on any property detail page to request either an in-person tour or a guided live video walkthrough.',
+  },
+  {
+    q: 'How does Terrax AI assist buyers and advisors?',
+    a: `${AI_ASSISTANT_NAME} answers district questions 24/7, compares Ikoyi, Lekki, Victoria Island, and Abuja portfolios, and prepares inspection shortlists.`,
+  },
+  {
+    q: 'Can agents manage Nigerian tenancy and sales deeds digitally?',
+    a: 'Yes. Advisors can draft sales agreements and tenancy deeds from templates, review side-by-side revisions, export PDFs, and capture e-signatures.',
+  },
+  {
+    q: 'What happens if I forget my workspace password?',
+    a: 'Visit the Log In page and select Forgot Password to dispatch reset instructions to your registered email.',
+  },
+  {
+    q: 'Which Nigerian districts are actively covered?',
+    a: `${PRODUCT_NAME} currently focuses on ${COVERAGE_HUBS.join(', ')}.`,
+  },
+  {
+    q: 'How can brokerages onboard their property inventory?',
+    a: 'Reach our Victoria Island desk directly by phone or email, or register an Agent account to explore the listing workspace.',
+  },
 ]
 
 function AccordionItem({ item }: { item: FAQ }) {
   const [open, setOpen] = useState(false)
+  const panelId = `faq-panel-${item.q.replace(/\W+/g, '-')}`
   return (
-    <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true }}
-      className="glass-card p-4"
-    >
-      <button 
-        onClick={() => setOpen((v) => !v)} 
-        className="w-full flex items-center justify-between text-left"
+    <div className="surface-card p-4 sm:p-5">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
         aria-expanded={open}
-        aria-controls={`faq-panel-${item.q.replace(/\W+/g, '-')}`}
+        aria-controls={panelId}
       >
-        <div className="font-medium">{item.q}</div>
-        <ChevronDown className={`transition ${open ? 'rotate-180' : ''}`} size={18} aria-hidden="true" />
+        <span className="font-semibold text-sm sm:text-base text-[var(--text)]">{item.q}</span>
+        <ChevronDown
+          className={`shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
+          size={18}
+          aria-hidden="true"
+        />
       </button>
-      <motion.div
-        initial={{ height: 0, opacity: 0 }}
-        animate={open ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
-        className="overflow-hidden"
-        id={`faq-panel-${item.q.replace(/\W+/g, '-')}`}
-      >
-        <div className="text-white/80 text-sm mt-2">{item.a}</div>
-      </motion.div>
-    </motion.div>
+      {open && (
+        <div id={panelId} className="text-[var(--text-secondary)] text-sm mt-3 pt-3 border-t border-[var(--border)] leading-relaxed">
+          {item.a}
+        </div>
+      )}
+    </div>
   )
 }
 
 export default function Support() {
   const [query, setQuery] = useState('')
+  const [fbName, setFbName] = useState('')
+  const [fbEmail, setFbEmail] = useState('')
+  const [fbMessage, setFbMessage] = useState('')
+  const [fbSubmitted, setFbSubmitted] = useState(false)
+
+  const filteredFaqs = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return faqs
+    return faqs.filter((f) => f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q))
+  }, [query])
+
+  const submitFeedback = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!fbName.trim() || !fbEmail.trim() || !fbMessage.trim()) {
+      toast.error('Please fill in your name, email, and feedback message.')
+      return
+    }
+    setFbSubmitted(true)
+    setFbName('')
+    setFbEmail('')
+    setFbMessage('')
+    toast.success('Feedback received! Thank you.')
+  }
 
   return (
-    <div className="relative">
-      {/* Hero */}
-      <section className="relative overflow-hidden" aria-labelledby="support-hero">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2 }}
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(15,15,20,0.9), rgba(10,10,14,0.9)), radial-gradient(800px 280px at 10% 25%, rgba(16,185,129,0.18), transparent), radial-gradient(640px 240px at 85% 25%, rgba(255,215,0,0.12), transparent)'
-          }}
-        />
-        <div className="max-w-6xl mx-auto px-6 pt-24 pb-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-          <div>
-            <motion.h1 id="support-hero" variants={fadeUp} initial="hidden" animate="show" className="text-4xl md:text-6xl font-bold tracking-tight">
-              How can we help you today?
-            </motion.h1>
-            <motion.p variants={fadeUp} initial="hidden" animate="show" className="mt-4 text-muted text-lg">
-              Find answers, explore tips, or chat with our AI Assistant.
-            </motion.p>
-            <motion.div variants={fadeUp} initial="hidden" animate="show" className="mt-6">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60" size={18} aria-hidden="true" />
-                <label htmlFor="support-search" className="sr-only">Search FAQs or type your question</label>
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search FAQs or type your question…"
-                  id="support-search"
-                  className="pl-9 pr-3 py-3 w-full rounded-xl bg-white/10 border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                />
-              </div>
-              <div className="mt-3 text-xs text-white/50">Try: “booking”, “AI assistant”, “password”, “viewing”</div>
-            </motion.div>
+    <div className="py-6 sm:py-10 space-y-10">
+      {/* Editorial Help Hero */}
+      <section className="rounded-[2rem] bg-[#181715] text-white p-7 sm:p-11 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+            Client & Brokerage Support
           </div>
-          <motion.div variants={fadeUp} initial="hidden" animate="show" className="hidden md:block">
-            <div className="relative p-6 rounded-2xl glass-card">
-              <Bot className="mx-auto text-emerald-400" size={80} />
-              <div className="mt-4 text-center text-white/80 text-sm">
-                Smart, friendly AI — guiding you through searches and bookings.
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Quick Help Cards */}
-      <section id="quick" className="max-w-6xl mx-auto px-6 py-10" aria-labelledby="quick-help">
-        <h2 id="quick-help" className="sr-only">Quick Help</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {[
-            { title: 'Property Listings', Icon: Home, href: '/properties' },
-            { title: 'AI Assistant Help', Icon: Bot, href: '/chat' },
-            { title: 'Client & Booking Issues', Icon: Headset, href: '#faq' },
-            { title: 'Documentation Support', Icon: FileText, href: '#faq' },
-            { title: 'Account & Login', Icon: Settings, href: '#faq' },
-            { title: 'Business/Partnership', Icon: Briefcase, href: '/contact' },
-          ].map(({ title, Icon, href }) => (
-            <motion.a
-              key={title}
-              href={href}
-              variants={fadeUp}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              whileHover={{ scale: 1.03 }}
-              className="glass-card p-4 flex items-center gap-3"
-              aria-label={title}
-            >
-              <div className="p-2 rounded-lg bg-white/5">
-                <Icon className="text-emerald-400" size={18} aria-hidden="true" />
-              </div>
-              <div className="font-medium">{title}</div>
-            </motion.a>
-          ))}
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section id="faq" className="max-w-6xl mx-auto px-6 py-10" aria-labelledby="faq-heading">
-        <motion.h3 id="faq-heading" variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="text-2xl font-semibold mb-6">
-          Frequently Asked Questions
-        </motion.h3>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {faqs.map((f, idx) => <AccordionItem key={idx} item={f} />)}
-        </div>
-      </section>
-
-      {/* AI Assistant */}
-      <section className="max-w-6xl mx-auto px-6 py-10" aria-labelledby="ai-assistant">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div>
-            <h2 id="ai-assistant" className="text-lg font-medium">Need Instant Help?</h2>
-            <div className="text-white/70 text-sm">Our AI Assistant is always available to guide you through property searches, bookings, and inquiries.</div>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-tight">
+            Answers For Nigerian Buyers & Advisors
+          </h1>
+          <p className="text-sm text-white/75 max-w-xl">
+            Search guides covering C of O title checks, NGN/USD/GBP conversion, Lagos & Abuja inspections, and digital contracts.
+          </p>
+          <div className="relative max-w-xl pt-1">
+            <Search
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50"
+              size={17}
+              aria-hidden="true"
+            />
+            <label htmlFor="support-search" className="sr-only">
+              Search FAQs
+            </label>
+            <input
+              id="support-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search FAQs (e.g. C of O, currency, Ikoyi, contracts)..."
+              className="w-full h-12 pl-11 pr-4 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            />
           </div>
-          <Link to="/chat" className="btn-primary inline-flex items-center gap-2" aria-label="Chat with AI Assistant">
-            <Bot size={16} aria-hidden="true" /> Chat with AI Assistant
+        </div>
+
+        <div className="lg:col-span-5 rounded-2xl bg-white/8 border border-white/12 p-6 text-center space-y-3">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center">
+            <Bot size={28} />
+          </div>
+          <div className="font-bold text-white">Instant {AI_ASSISTANT_NAME} Help</div>
+          <p className="text-xs sm:text-sm text-white/70">
+            Get immediate assistance comparing Ikoyi, Lekki, and Maitama residences.
+          </p>
+          <Link to="/chat" className="btn-primary text-xs px-5 py-2.5">
+            Open Concierge Studio
           </Link>
-        </motion.div>
+        </div>
+      </section>
+
+      {/* Quick Navigation */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[
+          { title: 'Signature Collection', Icon: Home, to: '/' },
+          { title: `${AI_ASSISTANT_NAME} Studio`, Icon: Bot, to: '/chat' },
+          { title: 'Schedule Inspection', Icon: Headset, to: '/client/book' },
+          { title: 'Client Shortlist', Icon: FileText, to: '/client/dashboard' },
+          { title: 'Portal Sign In', Icon: Settings, to: '/login' },
+          { title: 'Create Account', Icon: Briefcase, to: '/register' },
+        ].map(({ title, Icon, to }) => (
+          <motion.div key={title} whileHover={{ y: -2 }}>
+            <Link to={to} className="surface-card p-4 flex items-center gap-3 hover:shadow-md transition-shadow">
+              <div className="p-2.5 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                <Icon size={18} />
+              </div>
+              <span className="font-semibold text-sm text-[var(--text)]">{title}</span>
+            </Link>
+          </motion.div>
+        ))}
+      </section>
+
+      {/* FAQs */}
+      <section id="faq" className="space-y-4">
+        <h2 className="font-display text-3xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+          Frequently Asked Questions ({filteredFaqs.length})
+        </h2>
+        {filteredFaqs.length === 0 ? (
+          <div className="surface-card p-6 text-center text-sm text-[var(--text-muted)]">
+            No FAQ entries match “{query}”. Try another term or ask {AI_ASSISTANT_NAME}.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {filteredFaqs.map((f) => (
+              <AccordionItem key={f.q} item={f} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Support Channels */}
-      <section className="max-w-6xl mx-auto px-6 py-10" aria-labelledby="other-channels">
-        <motion.h3 id="other-channels" variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="text-2xl font-semibold mb-6">Other Ways to Reach Us</motion.h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { title: 'Email', Icon: Mail, text: 'support@realestatepro.ai' },
-            { title: 'Live Chat', Icon: Headset, text: 'Mon–Sat, 8 AM – 6 PM' },
-            { title: 'Call', Icon: Phone, text: '+234 906 640 9957' },
-          ].map(({ title, Icon, text }) => (
-            <motion.div key={title} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-5">
-              <div className="flex items-center gap-2">
-                <Icon className="text-emerald-400" size={18} aria-hidden="true" />
-                <div className="font-medium">{title}</div>
-              </div>
-              <div className="mt-2 text-white/80 text-sm">{text}</div>
-            </motion.div>
-          ))}
-        </div>
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { title: 'Email Support', Icon: Mail, text: COMPANY_EMAILS[1] },
+          { title: 'Nigeria Desk Hours', Icon: Headset, text: 'Mon–Sat, 8:00 AM – 6:00 PM WAT' },
+          { title: 'Direct Line', Icon: Phone, text: COMPANY_PHONES[0] },
+        ].map(({ title, Icon, text }) => (
+          <div key={title} className="surface-card p-5">
+            <div className="flex items-center gap-2 font-bold text-[var(--text)]">
+              <Icon className="text-[var(--accent)]" size={17} />
+              <span>{title}</span>
+            </div>
+            <div className="mt-2 text-sm text-[var(--text-muted)]">{text}</div>
+          </div>
+        ))}
       </section>
 
-      {/* Feedback Form (Optional) */}
-      <section className="max-w-6xl mx-auto px-6 py-10" aria-labelledby="feedback-form">
-        <motion.form variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-6 space-y-4" aria-labelledby="feedback-form">
-          <h2 id="feedback-form" className="text-xl font-semibold">Feedback</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="fb-name" className="block text-sm text-white/80 mb-1">Name</label>
-              <input id="fb-name" className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Your name" />
+      {/* Feedback Form */}
+      <section className="surface-card p-6 sm:p-8">
+        <form onSubmit={submitFeedback} className="space-y-4">
+          <h2 className="text-xl font-bold text-[var(--text)]">Share Platform Feedback</h2>
+          {fbSubmitted && (
+            <div className="p-3 rounded-xl bg-[var(--ai-accent-soft)] text-[var(--ai-accent)] text-sm font-medium">
+              Feedback submitted. Thank you for helping us improve {PRODUCT_NAME}.
             </div>
-            <div>
-              <label htmlFor="fb-email" className="block text-sm text-white/80 mb-1">Email</label>
-              <input id="fb-email" type="email" className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="you@example.com" />
-            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input
+              value={fbName}
+              onChange={(e) => setFbName(e.target.value)}
+              placeholder="Your name"
+              className="h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
+            />
+            <input
+              type="email"
+              value={fbEmail}
+              onChange={(e) => setFbEmail(e.target.value)}
+              placeholder="Your email"
+              className="h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)]"
+            />
           </div>
-          <div>
-            <label htmlFor="fb-message" className="block text-sm text-white/80 mb-1">Message</label>
-            <textarea id="fb-message" rows={4} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 w-full focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Tell us what you couldn’t find or what we can improve." />
-          </div>
-          <div className="flex justify-end">
-            <button type="button" className="btn-primary px-4 py-2">Submit Feedback</button>
-          </div>
-          <div className="text-emerald-400 text-xs">✅ Thanks for your feedback! We’ll use it to make HomeKey Global Investment Ltd. better.</div>
-        </motion.form>
-      </section>
-
-      {/* Footer CTA */}
-      <section className="max-w-6xl mx-auto px-6 pb-16 text-center" aria-labelledby="support-cta">
-        <motion.div variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="glass-card p-8">
-          <h2 id="support-cta" className="text-lg font-medium">Still need help? We’re here for you.</h2>
-          <div className="mt-6 flex items-center justify-center gap-4">
-            <Link to="/contact" className="btn-primary">Contact Us</Link>
-            <Link to="/properties" className="btn-outline">Explore Properties</Link>
-          </div>
-        </motion.div>
+          <textarea
+            rows={4}
+            value={fbMessage}
+            onChange={(e) => setFbMessage(e.target.value)}
+            placeholder="How can we make your search or advisory workflow better?"
+            className="w-full p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] resize-none"
+          />
+          <button type="submit" className="btn-primary text-sm px-6">
+            Submit Feedback
+          </button>
+        </form>
       </section>
     </div>
   )
