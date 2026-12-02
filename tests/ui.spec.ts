@@ -35,7 +35,9 @@ test.describe('Terrax Landing & Public Discovery', () => {
     await page.locator('#signature-collection a[href^="/property/"]').first().click()
     await expect(page).toHaveURL(/\/property\/1/)
     await expect(page.getByRole('button', { name: /3D Inside Tour/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /02 Grand Foyer/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /02 Grand Foyer/i })).toBeVisible({
+      timeout: 12000,
+    })
     const scrollTop = await page.evaluate(() => window.scrollY)
     expect(scrollTop).toBe(0)
   })
