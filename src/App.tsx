@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy, useEffect } from 'react'
 import { Toaster } from 'react-hot-toast'
 import AppLayout from './layouts/AppLayout'
@@ -39,6 +39,24 @@ const AgentDocumentsRouter = lazy(() => import('./agent/pages/documents/index'))
 const AgentAnalytics = lazy(() => import('./agent/pages/Analytics'))
 const AgentSettings = lazy(() => import('./agent/pages/Settings'))
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (hash) {
+      const id = hash.slice(1)
+      const timer = window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+      return () => window.clearTimeout(timer)
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, hash])
+
+  return null
+}
+
 function App() {
   useEffect(() => {
     const root = document.documentElement
@@ -58,6 +76,7 @@ function App() {
     <CurrencyProvider>
       <AuthProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Toaster
             position="top-right"
             toastOptions={{

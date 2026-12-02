@@ -155,7 +155,7 @@ function ScrollStackCard({
         className="group relative w-full rounded-none overflow-hidden border border-white/15 bg-[#121211] shadow-[0_28px_70px_-15px_rgba(0,0,0,0.55)] origin-top"
       >
         <Link
-          to={`/property/${item.id}`}
+          to={`/property/${item.id}?view=3d`}
           className="block relative h-[420px] sm:h-[500px] lg:h-[560px] w-full overflow-hidden rounded-none"
         >
           <img
@@ -254,7 +254,7 @@ function ScrollStackCard({
               </div>
 
               <span className="inline-flex items-center gap-2 px-5 py-3 bg-[var(--accent)] group-hover:bg-[var(--accent-hover)] text-white text-xs font-bold uppercase tracking-wider transition-colors rounded-none shrink-0">
-                Inspect Residence <ArrowRight size={14} />
+                Inspect Building <ArrowRight size={14} />
               </span>
             </div>
           </div>

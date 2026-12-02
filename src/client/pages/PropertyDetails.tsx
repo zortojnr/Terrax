@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Suspense, lazy, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   BedDouble,
@@ -14,6 +14,8 @@ import {
   UserCheck,
   ShieldCheck,
   ArrowUpRight,
+  Compass,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { PROPERTY_CATALOG } from '../../data/properties'
 import { useCurrency } from '../../contexts/CurrencyContext'
@@ -22,12 +24,21 @@ import type { CurrencyCode } from '../../shared/config'
 import { getSavedPropertyIds, toggleSavedPropertyId } from '../../utils/clientStore'
 import toast from 'react-hot-toast'
 
+const Building3DTour = lazy(() => import('../../components/ui/Building3DTour'))
+
 const ALL_CURRENCIES: CurrencyCode[] = ['NGN', 'USD', 'GBP']
 
 export default function PropertyDetails() {
   const { id } = useParams<{ id: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { currency, formatPrice } = useCurrency()
   const [savedIds, setSavedIds] = useState<string[]>(getSavedPropertyIds)
+
+  const viewMode: '3d' | 'photo' = searchParams.get('view') === 'photo' ? 'photo' : '3d'
+
+  const setViewMode = (mode: '3d' | 'photo') => {
+    setSearchParams(mode === '3d' ? { view: '3d' } : { view: 'photo' }, { replace: true })
+  }
 
   const item = useMemo(
     () => PROPERTY_CATALOG.find((p) => p.id === id) ?? null,
@@ -66,42 +77,94 @@ export default function PropertyDetails() {
   return (
     <div className="py-6 sm:py-10 space-y-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* Main Cinema Photo */}
+        {/* Main Interactive 3D Walkthrough / Architectural Frame */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="lg:col-span-7 space-y-4"
         >
-          <div className="surface-card overflow-hidden relative rounded-[2rem]">
-            <img
-              src={item.image}
-              alt={`${item.name} in ${item.location}`}
-              className="w-full aspect-[16/11] object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-            <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-white text-xs font-semibold">
-                <Cpu size={13} className="text-emerald-400" />
-                {item.aiMatchScore}% Property Fit
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/90 text-[#111315] text-xs font-bold">
-                <ShieldCheck size={13} className="text-[var(--ai-accent)]" />
-                Title Verified · {item.region}
-              </span>
+          {/* Mode Switcher Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <div
+              role="group"
+              aria-label="Inspect building view mode"
+              className="inline-flex border border-[var(--border)] bg-[var(--surface)] p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  viewMode === '3d'
+                    ? 'bg-[var(--accent)] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <Compass size={14} /> 3D Inside Tour
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('photo')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  viewMode === 'photo'
+                    ? 'bg-[#181715] text-white dark:bg-white dark:text-[#181715]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <ImageIcon size={14} /> Exterior Photo
+              </button>
             </div>
+
             <button
               type="button"
               onClick={handleToggleSave}
-              className={`absolute top-4 right-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
                 isSaved
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'bg-white/95 text-[#111315] hover:bg-white'
+                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
               }`}
             >
               <Bookmark size={14} className={isSaved ? 'fill-current' : ''} />
-              {isSaved ? 'Saved' : 'Save'}
+              {isSaved ? 'Saved' : 'Save Residence'}
             </button>
           </div>
+
+          {viewMode === '3d' ? (
+            <Suspense
+              fallback={
+                <div className="h-[380px] sm:h-[470px] lg:h-[520px] border border-[var(--border)] bg-[#141413] text-white flex items-center justify-center text-sm font-semibold">
+                  Loading 3D interior walkthrough...
+                </div>
+              }
+            >
+              <Building3DTour key={item.id} property={item} autoEnter />
+            </Suspense>
+          ) : (
+            <div className="surface-card overflow-hidden relative rounded-none">
+              <img
+                src={item.image}
+                alt={`${item.name} in ${item.location}`}
+                className="w-full h-[380px] sm:h-[470px] lg:h-[520px] object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+              <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/70 backdrop-blur-md text-white text-xs font-semibold">
+                  <Cpu size={13} className="text-emerald-400" />
+                  {item.aiMatchScore}% Property Fit
+                </span>
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/90 text-[#111315] text-xs font-bold">
+                  <ShieldCheck size={13} className="text-[var(--ai-accent)]" />
+                  Title Verified · {item.region}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                className="absolute bottom-4 right-4 inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-lg cursor-pointer"
+              >
+                <Compass size={14} /> Step Inside 3D View
+              </button>
+            </div>
+          )}
 
           {/* Architectural Brief Block */}
           <div className="surface-card p-6 space-y-3">
@@ -216,7 +279,7 @@ export default function PropertyDetails() {
         initial={{ y: 16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.14 }}
-        className="rounded-[2rem] bg-[#181715] text-white p-7 sm:p-9 grid grid-cols-1 md:grid-cols-3 gap-6"
+        className="rounded-none bg-[#181715] text-white p-7 sm:p-9 grid grid-cols-1 md:grid-cols-3 gap-6"
       >
         <div>
           <div className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
@@ -227,14 +290,14 @@ export default function PropertyDetails() {
             High-demand residential corridor in {item.region} backed by verified C of O / Governor&apos;s Consent documentation and strong capital appreciation.
           </p>
         </div>
-        <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <div className="p-5 bg-white/5 border border-white/10">
           <div className="text-xs text-white/65">Estimated Demand Index</div>
           <div className="text-2xl font-extrabold text-emerald-400 mt-1">High · 9.2 / 10</div>
           <p className="text-xs text-white/65 mt-1.5">
             Driven by verified buyer inquiries across local and diaspora buyers.
           </p>
         </div>
-        <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <div className="p-5 bg-white/5 border border-white/10">
           <div className="text-xs text-white/65">Estimated Monthly Lease</div>
           <div className="text-2xl font-extrabold tabular-nums text-white mt-1">
             {item.monthlyNGN ? formatPrice(item.monthlyNGN) : 'Upon Request'}
@@ -259,8 +322,8 @@ export default function PropertyDetails() {
           {siblings.map((s) => (
             <Link
               key={s.id}
-              to={`/property/${s.id}`}
-              className="group surface-card overflow-hidden hover:shadow-lg transition-shadow"
+              to={`/property/${s.id}?view=3d`}
+              className="group surface-card rounded-none overflow-hidden hover:shadow-lg transition-shadow"
             >
               <div className="aspect-[16/10] overflow-hidden relative">
                 <img

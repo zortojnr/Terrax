@@ -27,6 +27,19 @@ test.describe('Terrax Landing & Public Discovery', () => {
     await expect(page.locator('a[href="/about"], a[href="/contact"], a[href="/properties"]')).toHaveCount(0)
   })
 
+  test('navigating from mid-page to inspect a building scrolls to top and opens 3D inside view', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.evaluate(() => window.scrollTo(0, 900))
+    await page.locator('#signature-collection a[href^="/property/"]').first().click()
+    await expect(page).toHaveURL(/\/property\/1/)
+    await expect(page.getByRole('button', { name: /3D Inside Tour/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /02 Grand Foyer/i })).toBeVisible()
+    const scrollTop = await page.evaluate(() => window.scrollY)
+    expect(scrollTop).toBe(0)
+  })
+
   test('no horizontal overflow on mobile 320px and tablet 768px', async ({ page }) => {
     for (const vp of [
       { width: 320, height: 640 },
