@@ -68,7 +68,7 @@ Built for **Ikoyi, Lekki Phase 1, Victoria Island, Maitama, Asokoro & Guzape** w
 ### 3. Production Scaling Stack
 
 <p align="left">
-  <img src="https://skillicons.dev/icons?i=nextjs,fastapi,python,postgres,prisma,supabase,redis,docker,vercel,githubactions" alt="Next.js FastAPI Python Postgres Prisma Supabase Redis Docker Vercel GitHub Actions" />
+  <img src="https://skillicons.dev/icons?i=nextjs,fastapi,python,postgres,prisma,redis,docker,vercel,githubactions" alt="Next.js FastAPI Python Postgres Prisma Supabase Redis Docker Vercel GitHub Actions" />
 </p>
 
 <p>
