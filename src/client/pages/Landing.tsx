@@ -332,7 +332,7 @@ export default function ClientLanding() {
             className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]"
           >
             <span className="w-6 h-[2px] bg-[var(--accent)]" aria-hidden="true" />
-            <span>Lagos · Abuja · Verified Luxury Residences</span>
+            <span>AI Real Estate Platform · NGN · USD · GBP</span>
           </motion.div>
 
           <h1 className="font-display text-5xl sm:text-7xl lg:text-[5.5rem] font-extrabold uppercase leading-[0.91] tracking-tight text-[var(--text)]">
@@ -342,7 +342,7 @@ export default function ClientLanding() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1, ease: EASE_OUT_EXPO }}
             >
-              Intelligent Real Estate
+              Where AI Meets{' '}
             </motion.span>
             <motion.span
               className="block text-[var(--accent)]"
@@ -350,7 +350,7 @@ export default function ClientLanding() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.18, ease: EASE_OUT_EXPO }}
             >
-              Built For Nigeria
+              Modern Real Estate
             </motion.span>
           </h1>
 
@@ -360,10 +360,12 @@ export default function ClientLanding() {
             transition={{ duration: 0.5, delay: 0.26, ease: EASE_OUT_EXPO }}
             className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed"
           >
-            {PRODUCT_NAME} connects buyers, diaspora investors, and premier agencies with verified homes across{' '}
-            <strong className="font-semibold text-[var(--text)]">Ikoyi, Lekki, Victoria Island</strong>, and{' '}
-            <strong className="font-semibold text-[var(--text)]">Abuja</strong>. Compare live valuations in{' '}
-            {currencyMeta.code}, consult {AI_ASSISTANT_NAME} anytime, and schedule private inspections with confidence.
+            {PRODUCT_NAME} is an AI powered real estate platform built to unify smart property discovery,
+            interactive 3D building walkthroughs, and automated agency workflows in one seamless workspace.
+            Compare curated residences across{' '}
+            <strong className="font-semibold text-[var(--text)]">Nigeria and global buyer currencies</strong>{' '}
+            ({currencyMeta.code}), consult {AI_ASSISTANT_NAME} anytime, generate marketing campaigns, and manage
+            digital contracts with predictive market insights.
           </motion.p>
 
           <motion.div

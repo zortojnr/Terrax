@@ -19,7 +19,7 @@ test.describe('Terrax Landing & Public Discovery', () => {
   }) => {
     await page.goto('/')
     await expect(page.locator('nav[aria-label="Breadcrumb"]')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: /Intelligent Real Estate/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Where AI Meets Modern Real Estate/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /Explore Collection/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /Ask Terrax AI/i })).toBeVisible()
     await expect(page.getByRole('group', { name: /Select display currency/i })).toBeVisible()
