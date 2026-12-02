@@ -40,18 +40,14 @@ Built for **Ikoyi, Lekki Phase 1, Victoria Island, Maitama, Asokoro & Guzape** w
 
 ---
 
-## Vibe Coding, AI & Engineering Stack
+##AI & Engineering Stack
 
-> Engineered with modern **AI-assisted ("vibe coding") workflows** and structured cleanly to evolve seamlessly from an interactive client/agent/admin demo into a full-scale production PropTech backend.
+> Engineered with modern and structured cleanly to evolve seamlessly from an interactive client/agent/admin demo into a full-scale production PropTech backend.
 
-### 1. AI & Vibe Coding Workflow Stack
+### 1. AI Workflow Stack
 
 <p>
-  <img src="https://img.shields.io/badge/Google_Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini" />
-  <img src="https://img.shields.io/badge/Claude-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude" />
   <img src="https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white" alt="Cursor" />
-  <img src="https://img.shields.io/badge/GitHub_Copilot-181715?style=for-the-badge&logo=githubcopilot&logoColor=white" alt="GitHub Copilot" />
-  <img src="https://img.shields.io/badge/v0_by_Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel v0" />
   <img src="https://img.shields.io/badge/Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" />
 </p>
 
@@ -69,7 +65,7 @@ Built for **Ikoyi, Lekki Phase 1, Victoria Island, Maitama, Asokoro & Guzape** w
   <img src="https://img.shields.io/badge/PostCSS-DD3A0A?style=for-the-badge&logo=postcss&logoColor=white" alt="PostCSS" />
 </p>
 
-### 3. Production Scaling Stack (Recommended Post-Demo Architecture)
+### 3. Production Scaling Stack
 
 <p align="left">
   <img src="https://skillicons.dev/icons?i=nextjs,fastapi,python,postgres,prisma,supabase,redis,docker,vercel,githubactions" alt="Next.js FastAPI Python Postgres Prisma Supabase Redis Docker Vercel GitHub Actions" />
