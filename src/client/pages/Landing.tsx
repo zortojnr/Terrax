@@ -155,7 +155,7 @@ function ScrollStackCard({
         className="group relative w-full rounded-none overflow-hidden border border-white/15 bg-[#121211] shadow-[0_28px_70px_-15px_rgba(0,0,0,0.55)] origin-top"
       >
         <Link
-          to={`/property/${item.id}?view=3d`}
+          to={`/property/${item.id}`}
           className="block relative h-[420px] sm:h-[500px] lg:h-[560px] w-full overflow-hidden rounded-none"
         >
           <img

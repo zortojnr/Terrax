@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   ArrowUpRight,
   Compass,
-  Image as ImageIcon,
 } from 'lucide-react'
 import { PROPERTY_CATALOG } from '../../data/properties'
 import { useCurrency } from '../../contexts/CurrencyContext'
@@ -34,11 +33,26 @@ export default function PropertyDetails() {
   const { currency, formatPrice } = useCurrency()
   const [savedIds, setSavedIds] = useState<string[]>(getSavedPropertyIds)
 
-  const viewMode: '3d' | 'photo' = searchParams.get('view') === 'photo' ? 'photo' : '3d'
+  const viewMode: 'photo' | '3d' = searchParams.get('view') === '3d' ? '3d' : 'photo'
 
-  const setViewMode = (mode: '3d' | 'photo') => {
-    setSearchParams(mode === '3d' ? { view: '3d' } : { view: 'photo' }, { replace: true })
+  const setViewMode = (mode: 'photo' | '3d') => {
+    setSearchParams(mode === '3d' ? { view: '3d' } : {}, { replace: true })
   }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [id])
+
+  useEffect(() => {
+    if (viewMode !== '3d') return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) {
+        setSearchParams({}, { replace: true })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [viewMode, setSearchParams])
 
   const item = useMemo(
     () => PROPERTY_CATALOG.find((p) => p.id === id) ?? null,
@@ -67,6 +81,7 @@ export default function PropertyDetails() {
   }
 
   const isSaved = savedIds.includes(item.id)
+  const in3D = viewMode === '3d'
 
   const handleToggleSave = () => {
     const next = toggleSavedPropertyId(item.id)
@@ -75,204 +90,188 @@ export default function PropertyDetails() {
   }
 
   return (
-    <div className="py-6 sm:py-10 space-y-10">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* Main Interactive 3D Walkthrough / Architectural Frame */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="lg:col-span-7 space-y-4"
-        >
-          {/* Mode Switcher Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-            <div
-              role="group"
-              aria-label="Inspect building view mode"
-              className="inline-flex border border-[var(--border)] bg-[var(--surface)] p-1"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  viewMode === '3d'
-                    ? 'bg-[var(--accent)] text-white'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                <Compass size={14} /> 3D Inside Tour
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('photo')}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  viewMode === 'photo'
-                    ? 'bg-[#181715] text-white dark:bg-white dark:text-[#181715]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                <ImageIcon size={14} /> Exterior Photo
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleSave}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
-                isSaved
-                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
-                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              <Bookmark size={14} className={isSaved ? 'fill-current' : ''} />
-              {isSaved ? 'Saved' : 'Save Residence'}
-            </button>
-          </div>
-
-          {viewMode === '3d' ? (
-            <Suspense
-              fallback={
-                <div className="h-[380px] sm:h-[470px] lg:h-[520px] border border-[var(--border)] bg-[#141413] text-white flex items-center justify-center text-sm font-semibold">
-                  Loading 3D interior walkthrough...
-                </div>
-              }
-            >
-              <Building3DTour key={item.id} property={item} autoEnter />
-            </Suspense>
-          ) : (
-            <div className="surface-card overflow-hidden relative rounded-none">
-              <img
-                src={item.image}
-                alt={`${item.name} in ${item.location}`}
-                className="w-full h-[380px] sm:h-[470px] lg:h-[520px] object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-              <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/70 backdrop-blur-md text-white text-xs font-semibold">
-                  <Cpu size={13} className="text-emerald-400" />
-                  {item.aiMatchScore}% Property Fit
-                </span>
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/90 text-[#111315] text-xs font-bold">
-                  <ShieldCheck size={13} className="text-[var(--ai-accent)]" />
-                  Title Verified · {item.region}
-                </span>
+    <div className="py-5 sm:py-8 space-y-10">
+      {/* Full-Width Sharp-Edged Visual Stage: All Info Directly on Image, Fades Out in 3D View */}
+      <section className="relative w-full min-h-[540px] sm:min-h-[600px] lg:min-h-[640px] border border-[var(--border-strong)] bg-[#111315] text-white overflow-hidden">
+        {/* Base Layer: 3D Walkthrough OR Exterior Residence Image */}
+        {in3D ? (
+          <Suspense
+            fallback={
+              <div className="h-[480px] sm:h-[580px] lg:h-[640px] bg-[#111315] text-white flex items-center justify-center text-sm font-semibold">
+                Loading interactive 3D walkthrough...
               </div>
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className="absolute bottom-4 right-4 inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-lg cursor-pointer"
-              >
-                <Compass size={14} /> Step Inside 3D View
-              </button>
-            </div>
-          )}
+            }
+          >
+            <Building3DTour
+              key={item.id}
+              property={item}
+              autoEnter
+              onExit3D={() => setViewMode('photo')}
+            />
+          </Suspense>
+        ) : (
+          <img
+            src={item.image}
+            alt={`${item.name} in ${item.location}`}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
 
-          {/* Architectural Brief Block */}
-          <div className="surface-card p-6 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-              Architectural Overview
-            </div>
-            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-              {item.overview}
-            </p>
-            <div className="pt-2 flex flex-wrap gap-2">
-              {item.highlights.map((h) => (
-                <span
-                  key={h}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium text-[var(--text)]"
-                >
-                  <CheckCircle2 size={13} className="text-[var(--ai-accent)]" />
-                  {h}
-                </span>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Sticky Dossier Panel */}
+        {/* On-Image Property Info Layer (Fades cleanly out while user is inside 3D View) */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="lg:col-span-5 surface-card p-6 sm:p-7 space-y-6 lg:sticky lg:top-24"
+          initial={false}
+          animate={{ opacity: in3D ? 0 : 1 }}
+          transition={{ duration: 0.38, ease: 'easeOut' }}
+          aria-hidden={in3D}
+          data-testid="property-info-overlay"
+          className={`relative z-10 min-h-[540px] sm:min-h-[600px] lg:min-h-[640px] flex flex-col justify-between p-5 sm:p-8 lg:p-10 bg-gradient-to-t from-black/95 via-black/60 to-black/55 ${
+            in3D ? 'pointer-events-none select-none absolute inset-0' : ''
+          }`}
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+          {/* Top Bar Over Image */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1.5 bg-[var(--accent)] text-white text-xs font-bold uppercase tracking-wider">
                 {item.purpose} · {item.type}
               </span>
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--ai-accent-soft)] text-[var(--ai-accent)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/70 backdrop-blur-md border border-white/15 text-emerald-300 text-xs font-semibold">
+                <Cpu size={13} />
+                {item.aiMatchScore}% AI Fit
+              </span>
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/90 text-[#111315] text-xs font-bold">
+                <ShieldCheck size={13} className="text-[var(--ai-accent)]" />
+                Title Verified · {item.region}
+              </span>
+              <span className="px-3 py-1.5 bg-black/70 border border-white/15 text-xs font-semibold text-white">
                 {item.status}
               </span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-tight text-[var(--text)] mt-1.5">
-              {item.name}
-            </h1>
-            <p className="text-sm text-[var(--text-muted)] flex items-center gap-1.5 mt-1.5">
-              <MapPin size={14} className="text-[var(--accent)] shrink-0" />
-              {item.address}
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleSave}
+                tabIndex={in3D ? -1 : 0}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
+                  isSaved
+                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+                    : 'bg-black/70 border-white/25 text-white hover:bg-white hover:text-[#111315]'
+                }`}
+              >
+                <Bookmark size={14} className={isSaved ? 'fill-current' : ''} />
+                {isSaved ? 'Saved' : 'Save'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('3d')}
+                tabIndex={in3D ? -1 : 0}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-lg transition-colors cursor-pointer"
+              >
+                <Compass size={15} /> 3D View
+              </button>
+            </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Valuation ({CURRENCIES[currency].code})
-            </div>
-            <div className="text-3xl sm:text-4xl font-extrabold tabular-nums text-[var(--text)]">
-              {formatPrice(item.priceNGN)}
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
-              {ALL_CURRENCIES.filter((c) => c !== currency).map((c) => (
-                <div key={c} className="text-xs text-[var(--text-muted)] tabular-nums">
-                  <span className="font-semibold text-[var(--text)]">{c}:</span>{' '}
-                  {formatCurrency(item.priceNGN, c)}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
-              <BedDouble size={18} className="mx-auto text-[var(--accent)]" />
-              <div className="text-sm font-bold text-[var(--text)] mt-1">{item.bedrooms}</div>
-              <div className="text-[11px] text-[var(--text-muted)]">Bedrooms</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
-              <Bath size={18} className="mx-auto text-[var(--accent)]" />
-              <div className="text-sm font-bold text-[var(--text)] mt-1">{item.bathrooms}</div>
-              <div className="text-[11px] text-[var(--text-muted)]">Bathrooms</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
-              <Maximize2 size={18} className="mx-auto text-[var(--accent)]" />
-              <div className="text-sm font-bold text-[var(--text)] mt-1">
-                {item.areaSqFt.toLocaleString()}
+          {/* Complete Residence Details Over Image */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end pt-8">
+            <div className="lg:col-span-7 space-y-4">
+              <div>
+                <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight leading-[0.94] text-white">
+                  {item.name}
+                </h1>
+                <p className="text-sm sm:text-base text-white/85 flex items-center gap-1.5 mt-2">
+                  <MapPin size={15} className="text-[var(--accent)] shrink-0" />
+                  <span>{item.address}</span>
+                </p>
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">Sq Ft</div>
+
+              <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
+                {item.overview}
+              </p>
+
+              {/* Specs Strip */}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-white">
+                <span className="inline-flex items-center gap-2">
+                  <BedDouble size={16} className="text-[var(--accent)]" /> {item.bedrooms} Bedrooms
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Bath size={16} className="text-[var(--accent)]" /> {item.bathrooms} Bathrooms
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Maximize2 size={15} className="text-[var(--accent)]" />{' '}
+                  {item.areaSqFt.toLocaleString()} Sq Ft
+                </span>
+              </div>
+
+              {/* Highlights */}
+              <div className="flex flex-wrap gap-2">
+                {item.highlights.map((h) => (
+                  <span
+                    key={h}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/12 backdrop-blur-xs border border-white/20 text-xs font-medium text-white"
+                  >
+                    <CheckCircle2 size={12} className="text-emerald-400" />
+                    {h}
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] text-xs text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <UserCheck size={14} className="text-[var(--ai-accent)]" />
-              Advisor: <strong className="text-[var(--text)]">{item.agentName}</strong>
-            </span>
-            <span>Listed {item.dateAdded}</span>
-          </div>
+            {/* Right On-Image Valuation & Actions Column */}
+            <div className="lg:col-span-5 bg-black/65 backdrop-blur-md border border-white/15 p-5 sm:p-6 space-y-4">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-white/65">
+                  Asking Valuation ({CURRENCIES[currency].code})
+                </div>
+                <div className="font-display text-4xl sm:text-5xl font-extrabold tabular-nums text-white leading-none mt-1">
+                  {formatPrice(item.priceNGN)}
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-white/80 tabular-nums">
+                  {ALL_CURRENCIES.filter((c) => c !== currency).map((c) => (
+                    <span key={c}>
+                      <strong className="text-white">{c}:</strong> {formatCurrency(item.priceNGN, c)}
+                    </span>
+                  ))}
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <Link
-              to={`/client/book?property=${encodeURIComponent(item.name)}`}
-              className="btn-primary text-sm w-full"
-            >
-              <CalendarCheck size={16} />
-              Schedule Viewing
-            </Link>
-            <Link to="/chat" className="btn-outline text-sm w-full">
-              <Bot size={16} className="text-[var(--ai-accent)]" />
-              Ask Terrax AI
-            </Link>
+              <div className="flex items-center justify-between pt-3 border-t border-white/15 text-xs text-white/80">
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck size={14} className="text-emerald-400" />
+                  Advisor: <strong className="text-white">{item.agentName}</strong>
+                </span>
+                <span>Listed {item.dateAdded}</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('3d')}
+                  tabIndex={in3D ? -1 : 0}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  <Compass size={14} /> 3D View
+                </button>
+                <Link
+                  to={`/client/book?property=${encodeURIComponent(item.name)}`}
+                  tabIndex={in3D ? -1 : 0}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-white text-[#111315] hover:bg-white/90 text-xs font-bold uppercase tracking-wider transition-colors"
+                >
+                  <CalendarCheck size={14} /> Book Tour
+                </Link>
+                <Link
+                  to="/chat"
+                  tabIndex={in3D ? -1 : 0}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 border border-white/30 text-white hover:bg-white/10 text-xs font-bold uppercase tracking-wider transition-colors"
+                >
+                  <Bot size={14} className="text-emerald-400" /> Ask AI
+                </Link>
+              </div>
+            </div>
           </div>
         </motion.div>
-      </div>
+      </section>
 
       {/* Location & Market Yield Band */}
       <motion.section
@@ -322,7 +321,7 @@ export default function PropertyDetails() {
           {siblings.map((s) => (
             <Link
               key={s.id}
-              to={`/property/${s.id}?view=3d`}
+              to={`/property/${s.id}`}
               className="group surface-card rounded-none overflow-hidden hover:shadow-lg transition-shadow"
             >
               <div className="aspect-[16/10] overflow-hidden relative">

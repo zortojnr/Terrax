@@ -1,10 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect } from 'react'
 import { Toaster } from 'react-hot-toast'
 import AppLayout from './layouts/AppLayout'
 import ClientLayout from './client/ClientLayout'
 import AgentLayout from './agent/AgentLayout'
 import PageSkeleton from './components/ui/PageSkeleton'
+import TerraxIntroSplash from './components/ui/TerraxIntroSplash'
 import ProtectedRoute, { AdminRoute, ClientRoute, PublicRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './contexts/AuthContext'
 import { CurrencyProvider } from './contexts/CurrencyContext'
@@ -42,7 +43,7 @@ const AgentSettings = lazy(() => import('./agent/pages/Settings'))
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (hash) {
       const id = hash.slice(1)
       const timer = window.setTimeout(() => {
@@ -52,6 +53,10 @@ function ScrollToTop() {
     }
 
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    const raf = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    })
+    return () => window.cancelAnimationFrame(raf)
   }, [pathname, hash])
 
   return null
@@ -76,6 +81,7 @@ function App() {
     <CurrencyProvider>
       <AuthProvider>
         <BrowserRouter>
+          <TerraxIntroSplash />
           <ScrollToTop />
           <Toaster
             position="top-right"

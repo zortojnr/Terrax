@@ -27,19 +27,28 @@ test.describe('Terrax Landing & Public Discovery', () => {
     await expect(page.locator('a[href="/about"], a[href="/contact"], a[href="/properties"]')).toHaveCount(0)
   })
 
-  test('navigating from mid-page to inspect a building scrolls to top and opens 3D inside view', async ({
+  test('navigating from mid-page shows on-image property details, fades text on 3D view, and restores on exit', async ({
     page,
   }) => {
     await page.goto('/')
-    await page.evaluate(() => window.scrollTo(0, 900))
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
     await page.locator('#signature-collection a[href^="/property/"]').first().click()
     await expect(page).toHaveURL(/\/property\/1/)
-    await expect(page.getByRole('button', { name: /3D Inside Tour/i })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+
+    const infoOverlay = page.getByTestId('property-info-overlay')
+    await expect(infoOverlay).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Banana Island Waterfront Villa/i })).toBeVisible()
+
+    await page.getByRole('button', { name: /3D View/i }).first().click()
+    await expect(page).toHaveURL(/view=3d/)
+    await expect(infoOverlay).toHaveAttribute('aria-hidden', 'true')
     await expect(page.getByRole('button', { name: /02 Grand Foyer/i })).toBeVisible({
       timeout: 12000,
     })
-    const scrollTop = await page.evaluate(() => window.scrollY)
-    expect(scrollTop).toBe(0)
+
+    await page.getByRole('button', { name: /Exit 3D View/i }).click()
+    await expect(infoOverlay).toHaveAttribute('aria-hidden', 'false')
   })
 
   test('no horizontal overflow on mobile 320px and tablet 768px', async ({ page }) => {

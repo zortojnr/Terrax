@@ -10,6 +10,7 @@ import {
   Sun,
   Moon,
   DoorOpen,
+  X,
 } from 'lucide-react'
 import type { PropertyListing } from '../../data/properties'
 import {
@@ -24,6 +25,7 @@ import {
 interface Building3DTourProps {
   property: PropertyListing
   autoEnter?: boolean
+  onExit3D?: () => void
 }
 
 interface Waypoint {
@@ -149,7 +151,11 @@ function getPropertyPalette(property: PropertyListing): PaletteConfig {
   }
 }
 
-export default function Building3DTour({ property, autoEnter = true }: Building3DTourProps) {
+export default function Building3DTour({
+  property,
+  autoEnter = true,
+  onExit3D,
+}: Building3DTourProps) {
   const mountRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
@@ -827,19 +833,16 @@ export default function Building3DTour({ property, autoEnter = true }: Building3
         ref={mountRef}
         aria-label={`Interactive 3D architectural tour inside ${property.name}`}
         className={`w-full cursor-grab active:cursor-grabbing touch-none ${
-          isFullscreen ? 'h-full' : 'h-[400px] sm:h-[490px] lg:h-[540px]'
+          isFullscreen ? 'h-full' : 'h-[480px] sm:h-[580px] lg:h-[640px]'
         }`}
       />
 
-      {/* Top Overlay HUD */}
+      {/* Top Minimal HUD */}
       <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/75 backdrop-blur-md border border-white/15 text-xs font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/70 backdrop-blur-md border border-white/15 text-xs font-bold uppercase tracking-wider text-white">
             <Compass size={13} className="text-[var(--accent)]" />
-            3D Tour · {currentWaypointObj.label}
-          </span>
-          <span className="hidden md:inline-block px-3 py-1.5 bg-black/65 backdrop-blur-md border border-white/10 text-[11px] text-white/80">
-            Drag to look 360° · Scroll or WASD to walk
+            {currentWaypointObj.label}
           </span>
         </div>
 
@@ -859,7 +862,7 @@ export default function Building3DTour({ property, autoEnter = true }: Building3
               title="Replay Exterior to Interior Entrance"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black/75 hover:bg-black/90 border border-white/15 text-white text-xs font-semibold cursor-pointer"
             >
-              <RotateCcw size={13} /> <span className="hidden sm:inline">Re-Enter Portal</span>
+              <RotateCcw size={13} /> <span className="hidden sm:inline">Re-Enter</span>
             </button>
           )}
           <button
@@ -879,6 +882,15 @@ export default function Building3DTour({ property, autoEnter = true }: Building3
           >
             {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
           </button>
+          {onExit3D && !isFullscreen && (
+            <button
+              type="button"
+              onClick={onExit3D}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#111315] hover:bg-white/90 text-xs font-bold uppercase tracking-wider cursor-pointer"
+            >
+              <X size={13} /> Exit 3D View
+            </button>
+          )}
         </div>
       </div>
 
